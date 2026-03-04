@@ -102,7 +102,7 @@ function App() {
         }
       }
       
-      addOutput('jecución completada', 'success');
+      addOutput('Ejecución completada', 'success');
     } catch (error) {
       addOutput(`Error general: ${error.message}`, 'error');
     } finally {
@@ -208,4 +208,3 @@ function App() {
 }
 
 export default App;
-s

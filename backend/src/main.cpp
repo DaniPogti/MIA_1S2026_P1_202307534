@@ -2,6 +2,7 @@
 #include "utils/Logger.h"
 #include "utils/FileManager.h"
 #include "commands/MkdiskCommand.h"
+#include "commands/RmdiskCommand.h"
 #include <iostream>
 #include <string>
 #include <algorithm>
@@ -99,8 +100,9 @@ void executeCommand(const std::string& cmd) {
         mkdisk.execute();
         
     } else if (cmd == "rmdisk") {
-        Logger::info("Comando: RMDISK - Eliminar disco virtual");
-        Logger::warning("Comando aún no implementado");
+        RmdiskCommand rmdisk;
+        rmdisk.setParameters(Parser::getParameters());
+        rmdisk.execute();
         
     } else if (cmd == "fdisk") {
         Logger::info("Comando: FDISK - Gestionar particiones");
