@@ -3,6 +3,7 @@
 #include "utils/FileManager.h"
 #include "commands/MkdiskCommand.h"
 #include "commands/RmdiskCommand.h"
+#include "commands/FdiskCommand.h"
 #include <iostream>
 #include <string>
 #include <algorithm>
@@ -105,8 +106,9 @@ void executeCommand(const std::string& cmd) {
         rmdisk.execute();
         
     } else if (cmd == "fdisk") {
-        Logger::info("Comando: FDISK - Gestionar particiones");
-        Logger::warning("Comando aún no implementado");
+        FdiskCommand fdisk;
+        fdisk.setParameters(Parser::getParameters());
+        fdisk.execute();
         
     } else if (cmd == "mount") {
         Logger::info("Comando: MOUNT - Montar partición");

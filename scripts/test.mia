@@ -5,3 +5,15 @@ mkdisk -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_20230753
 mkdisk -size=5 -unit=M -path="/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/mis disks/Disco3.mia"
 
 mkdisk -size=10 -path="/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/mis disks/Disco4.mia"
+
+rmdisk -path="/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/mis disks/Disco4.mia"
+
+fdisk -Size=300 -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco1.mia -name=Particion1
+
+fdisk -type=E -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco2.mia -Unit=K -name=Particion2 -size=300
+
+fdisk -type=E -size=3 -unit=M -path="/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/mis disks/Disco3.mia" -name="ExtParticion"
+
+fdisk -size=1 -type=L -unit=M -fit=BF -path="/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/mis disks/Disco3.mia" -name="Particion3"
+
+fdisk -type=E -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco2.mia -name=Part3 -Unit=K -size=200
