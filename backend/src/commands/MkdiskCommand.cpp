@@ -86,7 +86,7 @@ void MkdiskCommand::execute() {
         return;
     }
     
-    Logger::success("✓ Disco creado exitosamente: " + path);
+    Logger::success("Disco creado exitosamente: " + path);
     Logger::success("  Tamaño: " + std::to_string(sizeInBytes) + " bytes");
 }
 

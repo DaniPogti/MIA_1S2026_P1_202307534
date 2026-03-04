@@ -92,19 +92,19 @@ function App() {
           // Si no hay output ni error específicos
           if (!response.output && !response.error) {
             if (response.success) {
-              addOutput('✓ Comando ejecutado correctamente', 'success');
+              addOutput('Comando ejecutado correctamente', 'success');
             } else {
-              addOutput('✗ Error al ejecutar comando', 'error');
+              addOutput('Error al ejecutar comando', 'error');
             }
           }
         } catch (cmdError) {
-          addOutput(`✗ Error: ${cmdError.message}`, 'error');
+          addOutput(`Error: ${cmdError.message}`, 'error');
         }
       }
       
-      addOutput('✓ Ejecución completada', 'success');
+      addOutput('jecución completada', 'success');
     } catch (error) {
-      addOutput(`✗ Error general: ${error.message}`, 'error');
+      addOutput(`Error general: ${error.message}`, 'error');
     } finally {
       setLoading(false);
       addOutput('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'separator');
@@ -128,7 +128,7 @@ function App() {
       {/* Header */}
       <header className="app-header">
         <div className="header-content">
-          <h1>🗂️ ExtreamFS</h1>
+          <h1>ExtreamFS</h1>
           <p>Sistema de Archivos EXT2 - Proyecto MIA 1S2026</p>
           <span className="carnet">Carnet: 202307534</span>
         </div>
@@ -208,3 +208,4 @@ function App() {
 }
 
 export default App;
+s

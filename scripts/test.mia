@@ -1,0 +1,7 @@
+mkdisk -Size=3000 -unit=K -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco1.mia
+
+mkdisk -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco2.mia -Unit=K -size=3000
+
+mkdisk -size=5 -unit=M -path="/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/mis disks/Disco3.mia"
+
+mkdisk -size=10 -path="/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/mis disks/Disco4.mia"
