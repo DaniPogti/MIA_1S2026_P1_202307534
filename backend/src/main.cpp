@@ -1,6 +1,7 @@
 #include "utils/Parser.h"
 #include "utils/Logger.h"
 #include "utils/FileManager.h"
+#include "commands/MkdiskCommand.h"
 #include <iostream>
 #include <string>
 #include <algorithm>
@@ -93,8 +94,9 @@ bool isClearCommand(const std::string& input) {
 void executeCommand(const std::string& cmd) {
     // Comandos de administración de discos
     if (cmd == "mkdisk") {
-        Logger::info("Comando: MKDISK - Crear disco virtual");
-        Logger::warning("Comando aún no implementado");
+        MkdiskCommand mkdisk;
+        mkdisk.setParameters(Parser::getParameters());
+        mkdisk.execute();
         
     } else if (cmd == "rmdisk") {
         Logger::info("Comando: RMDISK - Eliminar disco virtual");

@@ -1,0 +1,24 @@
+{
+  "name": "extreamfs-backend-server",
+  "version": "1.0.0",
+  "description": "Servidor Express para conectar frontend React con backend C++",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": [
+    "extreamfs",
+    "express",
+    "backend"
+  ],
+  "author": "202307534",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

@@ -1,0 +1,129 @@
+# ================================================
+# Script de Prueba - ExtreamFS
+# Sistema de Archivos EXT2
+# ================================================
+# Autor: Estudiante MIA - Carnet 202307534
+# Fecha: 3 de marzo de 2026
+# Descripción: Script completo de prueba con todos
+#              los comandos principales del sistema
+# ================================================
+
+# -------------------- DISCOS --------------------
+
+# Crear discos virtuales de diferentes tamaños
+mkdisk -size=10 -unit=M -path="/home/discos/Disco1.mia"
+mkdisk -size=5000 -unit=K -path="/home/discos/Disco2.mia"
+mkdisk -size=20 -unit=M -path="/home/discos/Disco3.mia"
+
+# -------------------- PARTICIONES --------------------
+
+# Crear particiones en Disco1
+fdisk -size=3 -unit=M -type=P -path="/home/discos/Disco1.mia" -name=Particion1
+fdisk -size=2 -unit=M -type=P -path="/home/discos/Disco1.mia" -name=Particion2
+
+# Crear partición extendida y lógicas en Disco2
+fdisk -size=2000 -unit=K -type=E -path="/home/discos/Disco2.mia" -name=Extendida
+fdisk -size=500 -unit=K -type=L -path="/home/discos/Disco2.mia" -name=Logica1
+fdisk -size=800 -unit=K -type=L -path="/home/discos/Disco2.mia" -name=Logica2
+
+# -------------------- MONTAJE --------------------
+
+# Montar particiones
+mount -path="/home/discos/Disco1.mia" -name=Particion1
+mount -path="/home/discos/Disco1.mia" -name=Particion2
+mount -path="/home/discos/Disco2.mia" -name=Logica1
+
+# Ver particiones montadas
+mounted
+
+# -------------------- FORMATEO --------------------
+
+# Formatear las particiones montadas con EXT2
+mkfs -type=full -id=341A
+mkfs -type=full -id=342A
+mkfs -type=full -id=341B
+
+# -------------------- USUARIOS Y GRUPOS --------------------
+
+# Iniciar sesión como root en la primera partición
+login -user=root -pass=123 -id=341A
+
+# Crear grupos
+mkgrp -name=usuarios
+mkgrp -name=profesores
+mkgrp -name=estudiantes
+
+# Crear usuarios
+mkusr -user=user1 -pass=password1 -grp=usuarios
+mkusr -user=user2 -pass=password2 -grp=usuarios
+mkusr -user=profesor1 -pass=prof123 -grp=profesores
+mkusr -user=estudiante1 -pass=est123 -grp=estudiantes
+
+# Mostrar archivo de usuarios
+cat -file1=/users.txt
+
+# Cerrar sesión
+logout
+
+# Iniciar sesión con un usuario normal
+login -user=user1 -pass=password1 -id=341A
+
+# -------------------- ARCHIVOS Y CARPETAS --------------------
+
+# Crear estructura de directorios
+mkdir -p -path="/home"
+mkdir -p -path="/home/user1"
+mkdir -p -path="/home/user1/documentos"
+mkdir -p -path="/home/user1/imagenes"
+
+# Crear archivos
+mkfile -path="/home/user1/documentos/archivo1.txt" -size=100
+mkfile -path="/home/user1/documentos/archivo2.txt" -size=250
+mkfile -r -path="/home/user1/imagenes/foto.txt" -size=500
+
+# Leer archivos
+cat -file1="/home/user1/documentos/archivo1.txt"
+
+# -------------------- REPORTES --------------------
+
+# Generar reporte del MBR
+rep -id=341A -path="/home/reportes/reporte_mbr.jpg" -name=mbr
+
+# Generar reporte de estructura del disco
+rep -id=341A -path="/home/reportes/reporte_disk.jpg" -name=disk
+
+# Generar reporte del SuperBlock
+rep -id=341A -path="/home/reportes/reporte_sb.jpg" -name=sb
+
+# Generar reporte de inodos
+rep -id=341A -path="/home/reportes/reporte_inode.jpg" -name=inode
+
+# Generar reporte de bloques
+rep -id=341A -path="/home/reportes/reporte_block.jpg" -name=block
+
+# Generar bitmap de inodos
+rep -id=341A -path="/home/reportes/reporte_bm_inode.txt" -name=bm_inode
+
+# Generar bitmap de bloques
+rep -id=341A -path="/home/reportes/reporte_bm_block.txt" -name=bm_block
+
+# Generar árbol del sistema de archivos
+rep -id=341A -path="/home/reportes/reporte_tree.jpg" -name=tree
+
+# Generar reporte de archivo específico
+rep -id=341A -path="/home/reportes/reporte_file.txt" -name=file -path_file_ls=/users.txt
+
+# Generar reporte de listado
+rep -id=341A -path="/home/reportes/reporte_ls.jpg" -name=ls -path_file_ls=/home/user1
+
+# -------------------- LIMPIEZA --------------------
+
+# Cerrar sesión
+logout
+
+# Eliminar un disco (cuidado!)
+# rmdisk -path="/home/discos/Disco3.mia"
+
+# ================================================
+# FIN DEL SCRIPT
+# ================================================
