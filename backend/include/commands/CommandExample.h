@@ -50,6 +50,6 @@ public:
     }
 };
 
-#endif // MKDISK_H
+#endif // MKDISK_H ESTE ARCHIVO LO VOY A BORRAR DESPUES 
 
 */

@@ -5,9 +5,7 @@
 #include "Partition.h"
 
 /**
- * @brief Master Boot Record (MBR)
- * Estructura que contiene la información del disco y sus particiones.
- * Se escribe en el primer sector del disco.
+ * @brief Master Boot Record
  */
 struct MBR {
     int mbr_tamano;              // Tamaño total del disco en bytes
@@ -17,8 +15,7 @@ struct MBR {
     Partition mbr_partitions[4]; // Array de 4 particiones
 
     /**
-     * @brief Constructor por defecto
-     * Inicializa el MBR con valores por defecto
+     * @brief 
      */
     MBR();
 };

@@ -2,9 +2,7 @@
 #define EBR_H
 
 /**
- * @brief Extended Boot Record (EBR)
- * Descriptor de una unidad lógica dentro de una partición extendida.
- * Funciona como una lista enlazada de particiones lógicas.
+ * @brief Extended Boot Record 
  */
 struct EBR {
     char part_mount;        // Estado: '0' = No montada, '1' = Montada

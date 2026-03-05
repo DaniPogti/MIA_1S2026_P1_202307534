@@ -6,14 +6,6 @@
 
 /**
  * @brief Comando RMDISK - Elimina un archivo que representa un disco virtual
- * 
- * Este comando elimina archivos .mia que simulan discos duros virtuales.
- * 
- * Parámetros:
- *   -path (obligatorio): Ruta del archivo .mia a eliminar
- * 
- * Ejemplo:
- *   rmdisk -path="/home/user/Disco1.mia"
  */
 class RmdiskCommand : public Command {
 public:
@@ -28,34 +20,34 @@ public:
     ~RmdiskCommand();
     
     /**
-     * @brief Ejecuta el comando RMDISK
+     * @brief 
      */
     void execute() override;
     
     /**
-     * @brief Obtiene el nombre del comando
-     * @return "rmdisk"
+     * @brief 
+     * @return 
      */
     std::string getName() const override;
     
 private:
     /**
-     * @brief Valida los parámetros del comando
-     * @return true si los parámetros son válidos, false en caso contrario
+     * @brief 
+     * @return 
      */
     bool validateParameters();
     
     /**
-     * @brief Verifica si un archivo existe
-     * @param path Ruta del archivo a verificar
-     * @return true si el archivo existe, false en caso contrario
+     * @brief 
+     * @param path 
+     * @return
      */
     bool fileExists(const std::string& path);
     
     /**
-     * @brief Solicita confirmación al usuario para eliminar el disco
-     * @param path Ruta del archivo a eliminar
-     * @return true si el usuario confirma, false en caso contrario
+     * @brief 
+     * @param path 
+     * @return 
      */
     bool confirmDeletion(const std::string& path);
 };

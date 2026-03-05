@@ -46,62 +46,49 @@ function App() {
     addOutput('Ejecutando comandos...', 'info');
 
     try {
-      // Dividir por líneas y procesar cada comando
-      const commandLines = commands.split('\n').filter(line => line.trim());
-      
-      for (const line of commandLines) {
-        const trimmedLine = line.trim();
-        
-        // Ignorar líneas vacías
-        if (!trimmedLine) continue;
-        
-        // Mostrar comentarios
-        if (trimmedLine.startsWith('#')) {
-          addOutput(trimmedLine, 'comment');
-          continue;
-        }
+      // Separar comentarios de comandos reales
+      const lines = commands.split('\n').map(l => l.trim()).filter(l => l);
+      const realCommands = [];
 
-        // Ejecutar comando
-        addOutput(`> ${trimmedLine}`, 'command');
-        
-        try {
-          const response = await executeCommands(trimmedLine);
-          
-          // Mostrar output del backend C++
-          if (response.output) {
-            // Dividir el output en líneas y mostrar cada una
-            const outputLines = response.output.split('\n').filter(l => l.trim());
-            outputLines.forEach(line => {
-              if (line.includes('[SUCCESS]')) {
-                addOutput(line, 'success');
-              } else if (line.includes('[ERROR]')) {
-                addOutput(line, 'error');
-              } else if (line.includes('[INFO]')) {
-                addOutput(line, 'info');
-              } else {
-                addOutput(line, 'info');
-              }
-            });
-          }
-          
-          // Mostrar errores si los hay
-          if (response.error) {
-            addOutput(`✗ ${response.error}`, 'error');
-          }
-          
-          // Si no hay output ni error específicos
-          if (!response.output && !response.error) {
-            if (response.success) {
-              addOutput('Comando ejecutado correctamente', 'success');
-            } else {
-              addOutput('Error al ejecutar comando', 'error');
-            }
-          }
-        } catch (cmdError) {
-          addOutput(`Error: ${cmdError.message}`, 'error');
+      for (const line of lines) {
+        if (line.startsWith('#')) {
+          addOutput(line, 'comment'); // Mostrar comentarios en el output
+        } else {
+          addOutput(`> ${line}`, 'command');
+          realCommands.push(line);
         }
       }
-      
+
+      if (realCommands.length === 0) {
+        addOutput('No hay comandos válidos para ejecutar', 'warning');
+        return;
+      }
+
+      // Enviar TODOS los comandos en una sola petición → un solo proceso extreamfs
+      const response = await executeCommands(realCommands);
+
+      // Parsear el output combinado línea por línea
+      if (response.output) {
+        const outputLines = response.output.split('\n').filter(l => l.trim());
+        outputLines.forEach(line => {
+          if (line.includes('[SUCCESS]')) {
+            addOutput(line, 'success');
+          } else if (line.includes('[ERROR]')) {
+            addOutput(line, 'error');
+          } else if (line.includes('[WARNING]')) {
+            addOutput(line, 'warning');
+          } else if (line.includes('[INFO]')) {
+            addOutput(line, 'info');
+          } else {
+            addOutput(line, 'info');
+          }
+        });
+      }
+
+      if (response.error) {
+        addOutput(`✗ ${response.error}`, 'error');
+      }
+
       addOutput('Ejecución completada', 'success');
     } catch (error) {
       addOutput(`Error general: ${error.message}`, 'error');

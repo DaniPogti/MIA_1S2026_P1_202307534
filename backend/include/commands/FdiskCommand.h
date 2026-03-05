@@ -8,28 +8,7 @@
 #include <string>
 
 /**
- * @brief Comando FDISK - Administración de particiones en discos virtuales
- * 
- * Este comando permite crear, eliminar y modificar particiones dentro de archivos .mia
- * Soporta particiones primarias, extendidas y lógicas con algoritmos de ajuste.
- * 
- * Parámetros:
- *   -size (obligatorio al crear): Tamaño de la partición
- *   -unit (opcional): B/K/M (default K)
- *   -path (obligatorio): Ruta del archivo .mia
- *   -type (opcional): P/E/L (default P)
- *   -fit (opcional): BF/FF/WF (default WF)
- *   -name (obligatorio): Nombre único de la partición
- * 
- * Restricciones:
- *   - Máximo 4 particiones primarias + extendida
- *   - Solo 1 partición extendida por disco
- *   - Particiones lógicas solo dentro de extendida
- * 
- * Ejemplo:
- *   fdisk -size=300 -path=/home/Disco1.mia -name=Particion1
- *   fdisk -type=E -size=500 -unit=K -path=/home/Disco1.mia -name=ExtPartition
- *   fdisk -type=L -size=100 -fit=BF -path=/home/Disco1.mia -name=LogicPartition1
+ * @brief Comando FDISK crear eliminar modificar particiones 
  */
 class FdiskCommand : public Command {
 public:
@@ -56,134 +35,133 @@ public:
     
 private:
     /**
-     * @brief Valida los parámetros del comando
-     * @return true si los parámetros son válidos
+     * @brief 
+     * @return 
      */
     bool validateParameters();
     
     /**
-     * @brief Obtiene el tamaño en bytes según unit
-     * @return Tamaño en bytes, -1 si hay error
+     * @brief 
+     * @return 
      */
     long long getSizeInBytes();
     
     /**
-     * @brief Crea una nueva partición en el disco
-     * @param path Ruta del archivo .mia
+     * @brief Crea una nueva partición disco
+     * @param path Ruta del archivo
      */
     void createPartition(const std::string& path);
     
     /**
-     * @brief Crea una partición primaria
-     * @param path Ruta del archivo
-     * @param mbr MBR del disco
-     * @param sizeBytes Tamaño en bytes
-     * @param fit Algoritmo de ajuste
-     * @param name Nombre de la partición
-     * @return true si se creó exitosamente
+     * @brief Crea partición primaria
+     * @param path 
+     * @param mbr 
+     * @param sizeBytes 
+     * @param fit 
+     * @param name 
+     * @return 
      */
     bool createPrimaryPartition(const std::string& path, MBR& mbr, 
                                 long long sizeBytes, char fit, const std::string& name);
     
     /**
-     * @brief Crea una partición extendida
-     * @param path Ruta del archivo
-     * @param mbr MBR del disco
-     * @param sizeBytes Tamaño en bytes
-     * @param fit Algoritmo de ajuste
-     * @param name Nombre de la partición
-     * @return true si se creó exitosamente
+     * @brief Crea partición extendida
+     * @param path 
+     * @param mbr 
+     * @param sizeBytes 
+     * @param fit 
+     * @param name 
+     * @return 
      */
     bool createExtendedPartition(const std::string& path, MBR& mbr,
                                  long long sizeBytes, char fit, const std::string& name);
     
     /**
-     * @brief Crea una partición lógica dentro de la extendida
-     * @param path Ruta del archivo
-     * @param mbr MBR del disco
-     * @param sizeBytes Tamaño en bytes
-     * @param fit Algoritmo de ajuste
-     * @param name Nombre de la partición
-     * @return true si se creó exitosamente
+     * @brief Crea partición lógica 
+     * @param path 
+     * @param mbr 
+     * @param sizeBytes 
+     * @param fit 
+     * @param name 
+     * @return 
      */
     bool createLogicalPartition(const std::string& path, MBR& mbr,
                                 long long sizeBytes, char fit, const std::string& name);
     
     /**
-     * @brief Encuentra espacio libre para una partición usando First Fit
-     * @param mbr MBR del disco
-     * @param sizeBytes Tamaño necesario
-     * @param diskSize Tamaño total del disco
-     * @param start Posición de inicio (output)
-     * @return true si se encontró espacio
+     * @brief First Fit
+     * @param mbr 
+     * @param sizeBytes 
+     * @param diskSize 
+     * @param start 
+     * @return 
      */
     bool findSpaceFirstFit(const MBR& mbr, long long sizeBytes, long long diskSize, 
                           long long& start);
     
     /**
-     * @brief Encuentra espacio libre usando Best Fit
-     * @param mbr MBR del disco
-     * @param sizeBytes Tamaño necesario
-     * @param diskSize Tamaño total del disco
-     * @param start Posición de inicio (output)
-     * @return true si se encontró espacio
+     * @brief Best Fit
+     * @param mbr 
+     * @param sizeBytes 
+     * @param diskSize 
+     * @param start 
+     * @return 
      */
     bool findSpaceBestFit(const MBR& mbr, long long sizeBytes, long long diskSize,
                          long long& start);
     
     /**
-     * @brief Encuentra espacio libre usando Worst Fit
-     * @param mbr MBR del disco
-     * @param sizeBytes Tamaño necesario
-     * @param diskSize Tamaño total del disco
-     * @param start Posición de inicio (output)
-     * @return true si se encontró espacio
+     * @brief Fit
+     * @param mbr 
+     * @param sizeBytes 
+     * @param diskSize 
+     * @param start 
+     * @return 
      */
     bool findSpaceWorstFit(const MBR& mbr, long long sizeBytes, long long diskSize,
                           long long& start);
     
     /**
-     * @brief Verifica si existe una partición con el nombre dado
-     * @param mbr MBR del disco
-     * @param name Nombre a buscar
-     * @return true si ya existe
+     * @brief Verifica si existe partición
+     * @param mbr 
+     * @param name 
+     * @return 
      */
     bool partitionNameExists(const MBR& mbr, const std::string& name);
     
     /**
-     * @brief Cuenta las particiones primarias y extendidas
-     * @param mbr MBR del disco
-     * @return Número de particiones primarias + extendida
+     * @brief Cuenta particiones primarias extendidas
+     * @param mbr 
+     * @return 
      */
     int countPrimaryAndExtended(const MBR& mbr);
     
     /**
-     * @brief Verifica si ya existe una partición extendida
-     * @param mbr MBR del disco
-     * @return true si existe extendida
+     * @brief Verifica si existe partición extendida
+     * @param mbr 
+     * @return 
      */
     bool hasExtendedPartition(const MBR& mbr);
     
     /**
-     * @brief Lee el MBR de un archivo .mia
-     * @param path Ruta del archivo
-     * @param mbr MBR a llenar (output)
-     * @return true si se leyó correctamente
+     * @brief Lee el MBR
+     * @param path 
+     * @param mbr 
+     * @return 
      */
     bool readMBR(const std::string& path, MBR& mbr);
     
     /**
-     * @brief Escribe el MBR en un archivo .mia
-     * @param path Ruta del archivo
-     * @param mbr MBR a escribir
-     * @return true si se escribió correctamente
+     * @brief 
+     * @param path 
+     * @param mbr 
+     * @return 
      */
     bool writeMBR(const std::string& path, const MBR& mbr);
     
     /**
-     * @brief Obtiene el tamaño del archivo en bytes
-     * @param path Ruta del archivo
-     * @return Tamaño en bytes, -1 si hay error
+     * @brief Obtiene tamaño del archivo 
+     * @param path 
      */
     long long getFileSize(const std::string& path);
 };

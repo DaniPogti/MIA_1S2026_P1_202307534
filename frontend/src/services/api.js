@@ -4,17 +4,18 @@ import axios from 'axios';
 const API_BASE_URL = '/api';
 
 /**
- * Ejecuta un comando en el backend
- * @param {string} command - Comando a ejecutar
+ * Ejecuta una lista de comandos en UN SOLO proceso extreamfs.
+ * @param {string[]} commandList - Array de comandos a ejecutar
  * @returns {Promise} - Promesa con la respuesta del servidor
  */
-export const executeCommands = async (command) => {
+export const executeCommands = async (commandList) => {
   try {
-    // Ejecutar comando en el backend C++ a través del servidor Express
-    const response = await axios.post(`${API_BASE_URL}/execute`, { command });
+    const response = await axios.post(`${API_BASE_URL}/execute`, {
+      commands: commandList
+    });
     return response.data;
   } catch (error) {
-    console.error('Error al ejecutar comando:', error);
+    console.error('Error al ejecutar comandos:', error);
     return {
       success: false,
       output: '',
@@ -24,7 +25,7 @@ export const executeCommands = async (command) => {
 };
 
 /**
- * Ejecuta comandos desde un archivo
+ * Ejecuta comandos desde un archivo (mismo mecanismo: un solo proceso)
  * @param {string} content - Contenido del archivo con comandos
  * @returns {Promise} - Promesa con la respuesta del servidor
  */
@@ -59,11 +60,4 @@ export const checkServerStatus = async () => {
   }
 };
 
-// Export default object
-const apiService = {
-  executeCommands,
-  executeCommandsFromFile,
-  checkServerStatus
-};
-
-export default apiService;
+export default { executeCommands, executeCommandsFromFile, checkServerStatus };

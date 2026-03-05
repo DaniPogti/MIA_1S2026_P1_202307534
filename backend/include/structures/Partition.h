@@ -3,8 +3,6 @@
 
 /**
  * @brief Estructura de Partición
- * Representa una partición dentro del MBR.
- * Puede ser de tipo Primaria (P) o Extendida (E).
  */
 struct Partition {
     char part_status;       // Estado: '0' = No montada, '1' = Montada
@@ -17,8 +15,7 @@ struct Partition {
     char part_id[4];        // ID de partición (ej: 341A)
 
     /**
-     * @brief Constructor por defecto
-     * Inicializa la partición vacía
+     * @brief 
      */
     Partition();
 };

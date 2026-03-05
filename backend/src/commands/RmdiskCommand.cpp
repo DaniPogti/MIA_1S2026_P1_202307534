@@ -87,12 +87,11 @@ bool RmdiskCommand::confirmDeletion(const std::string& path) {
     Logger::warning("Esta operación no se puede deshacer");
     Logger::info("Procediendo con la eliminación...");
     
-    // En modo interactivo, aquí iría la confirmación del usuario:
+    // aquí iría la confirmación del usuario:
     // std::string response;
     // std::cout << "Escriba 'si' para confirmar: ";
     // std::getline(std::cin, response);
     // return (response == "si" || response == "SI" || response == "s" || response == "S");
     
-    // Por ahora, siempre confirmamos para que funcione con el frontend
     return true;
 }

@@ -22,157 +22,164 @@ if (!fs.existsSync(EXTREAMFS_PATH)) {
   process.exit(1);
 }
 
-/**
- * POST /api/execute
- * Ejecuta un comando en el backend C++
- */
-app.post('/api/execute', async (req, res) => {
-  const { command } = req.body;
 
-  if (!command || typeof command !== 'string') {
-    return res.status(400).json({
-      success: false,
-      message: 'Comando inválido'
-    });
+app.post('/api/execute', async (req, res) => {
+  const { command, commands, content } = req.body;
+
+  // Normalizar a array de comandos
+  let cmdList = [];
+
+  if (Array.isArray(commands)) {
+    cmdList = commands;
+  } else if (typeof content === 'string') {
+    cmdList = content
+      .split('\n')
+      .map(l => l.trim())
+      .filter(l => l && !l.startsWith('#'));
+  } else if (typeof command === 'string') {
+    cmdList = [command];
   }
 
-  console.log(`\n[${new Date().toISOString()}] Ejecutando comando: ${command}`);
+  if (cmdList.length === 0) {
+    return res.status(400).json({ success: false, message: 'Sin comandos para ejecutar' });
+  }
+
+  console.log(`\n[${new Date().toISOString()}] Ejecutando ${cmdList.length} comando(s) en un proceso`);
+  cmdList.forEach(c => console.log('  >', c));
 
   try {
-    // Ejecutar el comando en el backend C++
-    const result = await executeCommand(command);
-    
-    console.log('[SUCCESS]', result.output);
-    
-    res.json({
-      success: result.success,
-      output: result.output,
-      error: result.error
-    });
+    const result = await executeCommands(cmdList);
+    res.json({ success: result.success, output: result.output, error: result.error });
   } catch (error) {
     console.error('[ERROR]', error.message);
-    
-    res.status(500).json({
-      success: false,
-      message: 'Error al ejecutar el comando',
-      error: error.message
-    });
+    res.status(500).json({ success: false, message: 'Error al ejecutar comandos', error: error.message });
   }
 });
 
-/**
- * POST /api/execute-file
- * Ejecuta comandos desde un archivo
- */
+
 app.post('/api/execute-file', async (req, res) => {
   const { content } = req.body;
 
   if (!content || typeof content !== 'string') {
-    return res.status(400).json({
-      success: false,
-      message: 'Contenido de archivo inválido'
-    });
+    return res.status(400).json({ success: false, message: 'Contenido de archivo inválido' });
   }
 
-  console.log(`\n[${new Date().toISOString()}] Ejecutando archivo de comandos`);
+  const cmdList = content
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => l && !l.startsWith('#'));
+
+  console.log(`\n[${new Date().toISOString()}] Ejecutando script con ${cmdList.length} comandos`);
 
   try {
-    const commands = content
-      .split('\n')
-      .map(line => line.trim())
-      .filter(line => line && !line.startsWith('#'));
-
-    const results = [];
-
-    for (const command of commands) {
-      console.log(`\nEjecutando: ${command}`);
-      const result = await executeCommand(command);
-      results.push({
-        command,
-        success: result.success,
-        output: result.output,
-        error: result.error
-      });
-    }
-
-    const allSuccess = results.every(r => r.success);
-    const combinedOutput = results
-      .map(r => `> ${r.command}\n${r.output}${r.error ? '\n' + r.error : ''}`)
-      .join('\n\n');
-
-    res.json({
-      success: allSuccess,
-      output: combinedOutput,
-      results
-    });
+    const result = await executeCommands(cmdList);
+    res.json({ success: result.success, output: result.output, error: result.error });
   } catch (error) {
     console.error('[ERROR]', error.message);
-    
-    res.status(500).json({
-      success: false,
-      message: 'Error al ejecutar archivo de comandos',
-      error: error.message
-    });
+    res.status(500).json({ success: false, message: 'Error al ejecutar script', error: error.message });
   }
 });
 
-/**
- * GET /api/health
- * Verificar estado del servidor
- */
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     timestamp: new Date().toISOString(),
-    extreamfs: fs.existsSync(EXTREAMFS_PATH) ? 'available' : 'not found'
+    extreamfs: fs.existsSync(EXTREAMFS_PATH) ? 'available' : 'not found',
+    processAlive: persistentProc !== null,
+    queueLength: requestQueue.length
   });
 });
 
+
+
+
+const END_MARKER = '===EXTREAMFS_END===';
+
+let persistentProc  = null;   // proceso extreamfs activo
+let stdoutBuf       = '';     // acumulador de stdout
+let activeReq       = null;   // request procesando actualmente
+let requestQueue    = [];     // cola de requests pendientes
+
+function startPersistentProcess() {
+  console.log('[extreamfs] Iniciando proceso persistente...');
+  persistentProc = spawn(EXTREAMFS_PATH, [], { cwd: __dirname });
+
+  persistentProc.stdout.on('data', (chunk) => {
+    stdoutBuf += chunk.toString();
+    tryResolveActive();
+  });
+
+  persistentProc.stderr.on('data', (chunk) => {
+    if (activeReq) activeReq.stderrBuf += chunk.toString();
+  });
+
+  persistentProc.on('error', (err) => {
+    console.error('[extreamfs] Error del proceso:', err.message);
+    failActive(`Error del proceso extreamfs: ${err.message}`);
+  });
+
+  persistentProc.on('close', (code) => {
+    console.warn(`[extreamfs] Proceso terminó (code=${code}), reiniciando en 500ms...`);
+    persistentProc = null;
+    stdoutBuf = '';
+    failActive('Proceso extreamfs terminó inesperadamente');
+    setTimeout(startPersistentProcess, 500);
+  });
+
+  
+  dispatchNext();
+}
+
+function failActive(reason) {
+  if (activeReq) {
+    activeReq.reject(new Error(reason));
+    activeReq = null;
+  }
+}
+
+function tryResolveActive() {
+  if (!activeReq) return;
+
+  const idx = stdoutBuf.indexOf(END_MARKER);
+  if (idx === -1) return;
+
+  const output = stdoutBuf.substring(0, idx).trim();
+  stdoutBuf = stdoutBuf.substring(idx + END_MARKER.length);
+  if (stdoutBuf.startsWith('\n')) stdoutBuf = stdoutBuf.slice(1);
+
+  const req = activeReq;
+  activeReq = null;
+
+  req.resolve({
+    success: !output.includes('[ERROR]') || output.includes('[SUCCESS]'),
+    output,
+    error: req.stderrBuf
+  });
+
+  dispatchNext();
+}
+
+function dispatchNext() {
+  if (activeReq || requestQueue.length === 0 || !persistentProc) return;
+
+  activeReq = requestQueue.shift();
+  for (const cmd of activeReq.cmdList) {
+    persistentProc.stdin.write(cmd + '\n');
+  }
+  persistentProc.stdin.write('__end__\n');
+}
+
 /**
- * Ejecuta un comando en el backend C++
- * @param {string} command - Comando a ejecutar
- * @returns {Promise<{success: boolean, output: string, error: string}>}
+ * @param {string[]} cmdList
  */
-function executeCommand(command) {
+function executeCommands(cmdList) {
   return new Promise((resolve, reject) => {
-    // Ejecutar el programa C++
-    const process = spawn(EXTREAMFS_PATH, [], {
-      cwd: __dirname
-    });
-
-    let output = '';
-    let error = '';
-
-    // Capturar stdout
-    process.stdout.on('data', (data) => {
-      output += data.toString();
-    });
-
-    // Capturar stderr
-    process.stderr.on('data', (data) => {
-      error += data.toString();
-    });
-
-    // Cuando el proceso termina
-    process.on('close', (code) => {
-      resolve({
-        success: code === 0 || output.includes('[SUCCESS]'),
-        output: output.trim(),
-        error: error.trim()
-      });
-    });
-
-    // Si hay error al ejecutar
-    process.on('error', (err) => {
-      reject(new Error(`Error al ejecutar extreamfs: ${err.message}`));
-    });
-
-    // Enviar el comando al stdin y cerrar
-    process.stdin.write(command + '\n');
-    process.stdin.write('exit\n');
-    process.stdin.end();
+    requestQueue.push({ cmdList, resolve, reject, stderrBuf: '' });
+    dispatchNext();
   });
 }
+
+startPersistentProcess();
 
 // Iniciar servidor
 app.listen(PORT, () => {
@@ -182,6 +189,7 @@ app.listen(PORT, () => {
   console.log(`Servidor ejecutándose en http://localhost:${PORT}`);
   console.log(`Backend C++ path: ${EXTREAMFS_PATH}`);
   console.log(`Backend C++ existe: ${fs.existsSync(EXTREAMFS_PATH) ? 'SÍ' : 'NO'}`);
+  console.log(`Proceso extreamfs: PERSISTENTE RAM entre ejecuciones`);
   console.log('==================================================');
   console.log('\nEndpoints disponibles:');
   console.log('  POST /api/execute       - Ejecutar un comando');

@@ -13,7 +13,7 @@
 }
 
 .header-content {
-  max-width: 1400px;
+  max-width: 98%;
   margin: 0 auto;
   text-align: center;
 }
@@ -43,9 +43,9 @@
 /* Container */
 .app-container {
   flex: 1;
-  max-width: 1400px;
-  margin: 2rem auto;
-  padding: 0 1rem;
+  max-width: 98%;
+  margin: 1.5rem auto;
+  padding: 0 0.5rem;
   width: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr;

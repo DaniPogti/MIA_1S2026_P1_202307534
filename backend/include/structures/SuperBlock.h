@@ -4,9 +4,7 @@
 #include <ctime>
 
 /**
- * @brief Súper Bloque (SuperBlock)
- * Contiene información sobre el sistema de archivos EXT2.
- * Solo se escribe 1 vez por partición.
+ * @brief Súper Bloque 
  */
 struct SuperBlock {
     int s_filesystem_type;      // Tipo de sistema de archivos (2 para EXT2)
@@ -28,7 +26,7 @@ struct SuperBlock {
     int s_block_start;          // Inicio de la tabla de bloques
 
     /**
-     * @brief Constructor por defecto
+     * @brief 
      */
     SuperBlock();
 };

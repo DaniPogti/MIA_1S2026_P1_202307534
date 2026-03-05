@@ -5,39 +5,39 @@
 #include <map>
 
 /**
- * @brief Clase abstracta base para todos los comandos
- * Todos los comandos del sistema heredarán de esta clase
+ * @brief Clase abstracta base de los comandos
+ * comandos heredarán esta clase
  */
 class Command {
 public:
     /**
-     * @brief Constructor por defecto
+     * @brief Constructor 
      */
     Command() {}
     
     /**
-     * @brief Destructor virtual
+     * @brief Destructor 
      */
     virtual ~Command() {}
     
     /**
-     * @brief Método abstracto para ejecutar el comando
-     * Cada comando implementará su propia lógica
+     * @brief bstracto para ejecutar comando
+     * 
      */
     virtual void execute() = 0;
     
     /**
-     * @brief Establece los parámetros del comando
-     * @param params Mapa de parámetros (nombre -> valor)
+     * @brief parámetros comando
+     * @param params Mapa de parámetros nombre y valor
      */
     virtual void setParameters(const std::map<std::string, std::string>& params) {
         this->parameters = params;
     }
     
     /**
-     * @brief Obtiene el valor de un parámetro
-     * @param key Nombre del parámetro
-     * @return Valor del parámetro, "" si no existe
+     * @brief Obtiene el valor parámetro
+     * @param key Nombre 
+     * @return Valor parámetro "" si no existe
      */
     std::string getParameter(const std::string& key) const {
         auto it = parameters.find(key);
@@ -48,28 +48,28 @@ public:
     }
     
     /**
-     * @brief Verifica si existe un parámetro
-     * @param key Nombre del parámetro
-     * @return true si el parámetro existe
+     * @brief si existe un parámetro
+     * @param key Nombre d
+     * @return true si existe
      */
     bool hasParameter(const std::string& key) const {
         return parameters.find(key) != parameters.end();
     }
     
     /**
-     * @brief Obtiene el nombre del comando
-     * @return Nombre del comando en minúsculas
+     * @brief Obtiene nombre comando
+     * @return Nombre comando minúsculas
      */
     virtual std::string getName() const = 0;
     
 protected:
-    std::map<std::string, std::string> parameters; ///< Parámetros del comando
+    std::map<std::string, std::string> parameters; 
     
     /**
      * @brief Valida los parámetros obligatorios
-     * @param required Array de nombres de parámetros requeridos
-     * @param count Cantidad de parámetros requeridos
-     * @return true si todos los parámetros existen
+     * @param required Array de nombres parámetros 
+     * @param count Cantidad de parámetros 
+     * @return true si parámetros existen
      */
     bool validateRequiredParameters(const std::string* required, int count) const {
         for (int i = 0; i < count; i++) {

@@ -4,8 +4,7 @@
 #include <ctime>
 
 /**
- * @brief Inodo (Index Node)
- * Contiene las características e información sobre un fichero (carpeta o archivo).
+ * @brief Inodo 
  */
 struct Inode {
     int i_uid;              // UID del usuario propietario
@@ -23,7 +22,7 @@ struct Inode {
     char i_perm[3];         // Permisos UGO en formato octal (ej: "664")
 
     /**
-     * @brief Constructor por defecto
+     * @brief 
      */
     Inode();
 };

@@ -12,8 +12,29 @@ fdisk -Size=300 -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1
 
 fdisk -type=E -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco2.mia -Unit=K -name=Particion2 -size=300
 
+fdisk -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco2.mia -Unit=K -name=Part2 -size=300
+
+
 fdisk -type=E -size=3 -unit=M -path="/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/mis disks/Disco3.mia" -name="ExtParticion"
+
+fdisk -size=3 -unit=K -path="/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/mis disks/Disco3.mia" -name="Part3"
 
 fdisk -size=1 -type=L -unit=M -fit=BF -path="/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/mis disks/Disco3.mia" -name="Particion3"
 
 fdisk -type=E -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco2.mia -name=Part3 -Unit=K -size=200
+
+fdisk -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco2.mia -Unit=K -name=Part2 -size=300
+
+fdisk -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco2.mia -Unit=K -name=Part1 -size=300
+
+mount -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco2.mia -name=Part2
+
+mount -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco2.mia -name=Part1
+
+mount -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/disks/Disco1.mia -name=Particion1 
+
+mount -path="/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/mis disks/Disco3.mia" -name=Part3
+
+mounted
+
+

@@ -4,6 +4,8 @@
 #include "commands/MkdiskCommand.h"
 #include "commands/RmdiskCommand.h"
 #include "commands/FdiskCommand.h"
+#include "commands/MountCommand.h"
+#include "commands/MountedCommand.h"
 #include <iostream>
 #include <string>
 #include <algorithm>
@@ -111,12 +113,13 @@ void executeCommand(const std::string& cmd) {
         fdisk.execute();
         
     } else if (cmd == "mount") {
-        Logger::info("Comando: MOUNT - Montar partición");
-        Logger::warning("Comando aún no implementado");
+        MountCommand mount;
+        mount.setParameters(Parser::getParameters());
+        mount.execute();
         
     } else if (cmd == "mounted") {
-        Logger::info("Comando: MOUNTED - Mostrar particiones montadas");
-        Logger::warning("Comando aún no implementado");
+        MountedCommand mounted;
+        mounted.execute();
         
     // Comandos del sistema de archivos
     } else if (cmd == "mkfs") {
@@ -211,6 +214,9 @@ void processLine(const std::string& input) {
  * @brief Función principal
  */
 int main(int argc, char* argv[]) {
+    // Deshabilitar buffering de stdout (necesario cuando stdout es un pipe)
+    std::cout << std::unitbuf;
+
     // Mostrar banner de bienvenida
     showWelcomeBanner();
     
@@ -238,6 +244,12 @@ int main(int argc, char* argv[]) {
         }
         
         // Verificar comandos especiales
+        // Marcador especial usado por el servidor Node para delimitar batches
+        if (Parser::trim(input) == "__end__") {
+            std::cout << "===EXTREAMFS_END===" << std::endl;
+            continue;
+        }
+
         if (isExitCommand(input)) {
             Logger::info("Saliendo del sistema...");
             std::cout << "\nHasta pronto!\n" << std::endl;
