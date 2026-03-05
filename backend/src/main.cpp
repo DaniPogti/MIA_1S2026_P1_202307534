@@ -6,6 +6,7 @@
 #include "commands/FdiskCommand.h"
 #include "commands/MountCommand.h"
 #include "commands/MountedCommand.h"
+#include "commands/MkfsCommand.h"
 #include <iostream>
 #include <string>
 #include <algorithm>
@@ -123,8 +124,9 @@ void executeCommand(const std::string& cmd) {
         
     // Comandos del sistema de archivos
     } else if (cmd == "mkfs") {
-        Logger::info("Comando: MKFS - Formatear partición");
-        Logger::warning("Comando aún no implementado");
+        MkfsCommand mkfs;
+        mkfs.setParameters(Parser::getParameters());
+        mkfs.execute();
         
     } else if (cmd == "login") {
         Logger::info("Comando: LOGIN - Iniciar sesión");
