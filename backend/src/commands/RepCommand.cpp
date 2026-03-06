@@ -1,0 +1,535 @@
+#include "commands/RepCommand.h"
+#include "utils/Logger.h"
+#include "utils/MountManager.h"
+#include "structures/MBR.h"
+#include "structures/Partition.h"
+#include "structures/EBR.h"
+#include "structures/SuperBlock.h"
+
+#include <fstream>
+#include <sstream>
+#include <iomanip>
+#include <ctime>
+#include <cstring>
+#include <cmath>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <libgen.h>
+#include <string.h>
+#include <algorithm>
+
+
+std::string RepCommand::timeToString(time_t t) {
+    if (t <= 0) return "N/A";
+    struct tm* tm_info = localtime(&t);
+    char buf[32];
+    strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", tm_info);
+    return std::string(buf);
+}
+
+// directorios padre 
+static void mkdirRecursive(const std::string& filePath) {
+    std::string dir = filePath;
+    // Obtener directorio padre
+    size_t pos = dir.find_last_of('/');
+    if (pos == std::string::npos) return;
+    dir = dir.substr(0, pos);
+    if (dir.empty()) return;
+
+    // Crear cada nivel
+    std::string current;
+    std::istringstream ss(dir);
+    std::string token;
+    if (dir[0] == '/') current = "/";
+    std::string remaining = dir;
+    size_t start = (dir[0] == '/') ? 1 : 0;
+    while (start < remaining.size()) {
+        size_t slash = remaining.find('/', start);
+        std::string part = (slash == std::string::npos)
+                           ? remaining.substr(start)
+                           : remaining.substr(start, slash - start);
+        current += part + "/";
+        mkdir(current.c_str(), 0755);
+        if (slash == std::string::npos) break;
+        start = slash + 1;
+    }
+}
+
+bool RepCommand::writeReport(const std::string& htmlContent,
+                             const std::string& outputPath) {
+    mkdirRecursive(outputPath);
+    std::ofstream out(outputPath);
+    if (!out.is_open()) {
+        Logger::error("No se pudo crear el archivo: " + outputPath);
+        return false;
+    }
+    out << htmlContent;
+    out.close();
+    Logger::success("Reporte generado en: " + outputPath);
+    return true;
+}
+
+// CSS base compartido por todos los reportes
+static std::string htmlBase(const std::string& title, const std::string& extraCss = "") {
+    return R"(<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>)" + title + R"(</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f0f0f0; font-family: Arial, sans-serif;
+         display: flex; justify-content: center; padding: 30px 20px; }
+  .report-wrap { width: 100%; max-width: 700px; }
+  /* ── SB / MBR shared table ── */
+  .rep-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .rep-table td { padding: 5px 10px; border: 1px solid #bbb; }
+  .rep-table .field { font-weight: bold; }
+  /* ── SB green theme ── */
+  .sb-header { background: #2e7d32; color: #fff; text-align: center;
+               font-size: 15px; font-weight: bold; padding: 8px; }
+  .sb-footer { background: #2e7d32; color: #fff; text-align: center;
+               font-size: 13px; padding: 5px; }
+  .rep-table.sb tr:nth-child(odd)  td { background: #a5d6a7; }
+  .rep-table.sb tr:nth-child(even) td { background: #ffffff; }
+  /* ── MBR purple/pink theme ── */
+  .sec-primary { background: #9575cd; color: #fff; font-weight: bold;
+                 padding: 5px 10px; text-align: center; font-size: 13px; }
+  .sec-logical { background: #ef9a9a; color: #fff; font-weight: bold;
+                 padding: 5px 10px; text-align: center; font-size: 13px; }
+  .sec-extended{ background: #ffb74d; color: #fff; font-weight: bold;
+                 padding: 5px 10px; text-align: center; font-size: 13px; }
+  .rep-table.mbr tr:nth-child(odd)  td { background: #ede7f6; }
+  .rep-table.mbr tr:nth-child(even) td { background: #ffffff; }
+  .rep-table.mbr-log tr:nth-child(odd)  td { background: #fce4ec; }
+  .rep-table.mbr-log tr:nth-child(even) td { background: #ffffff; }
+  .mbr-title { background: #7e57c2; color: #fff; text-align: center;
+               font-size: 16px; font-weight: bold; padding: 10px;
+               letter-spacing: 1px; margin-bottom: 2px; }
+  /* ── DISK diagram ── */
+  .disk-diagram { display: flex; border: 2px solid #555; height: 80px;
+                  width: 100%; overflow: hidden; margin: 16px 0 8px; }
+  .disk-seg { display: flex; flex-direction: column; align-items: center;
+              justify-content: center; border-right: 1px solid #555;
+              font-size: 11px; text-align: center; overflow: hidden;
+              padding: 2px; line-height: 1.3; color: #fff; font-weight: bold; }
+  .disk-seg:last-child { border-right: none; }
+  /* Segment colors */
+  .disk-seg-mbr  { background: #616161; }
+  .disk-seg-prim { background: #1565c0; }
+  .disk-seg-free { background: #bdbdbd; color: #555; font-weight: normal; }
+  /* Extended outer segment */
+  .disk-seg-ext  { background: #e65100; flex-direction: column; align-items: stretch;
+                   justify-content: flex-start; padding: 3px 2px; }
+  /* Logical inside extended */
+  .disk-seg-log  { background: #2e7d32; border-right: 1px solid #aaa; }
+  /* Legend */
+  .disk-legend { display: flex; gap: 16px; flex-wrap: wrap;
+                 margin: 8px 0 16px; font-size: 12px; }
+  .leg-item { display: flex; align-items: center; gap: 5px; }
+  .leg-dot  { width: 14px; height: 14px; border-radius: 2px; display: inline-block; }
+  /* Detail table (disk/mbr) */
+  .rep-table th  { background: #546e7a; color: #fff; padding: 5px 8px; border: 1px solid #90a4ae; }
+  .rep-table tr:nth-child(even) td { background: #eceff1; }
+  .rep-table td  { padding: 4px 8px; border: 1px solid #ccc; }
+)" + extraCss + R"(
+</style>
+</head>
+<body>
+<div class="report-wrap">
+)";
+}
+
+static std::string htmlFooter() {
+    return "</div>\n</body>\n</html>";
+}
+
+bool RepCommand::validateParameters() {
+    if (parameters.find("id") == parameters.end()) {
+        Logger::error("REP: falta parámetro obligatorio -id");
+        return false;
+    }
+    if (parameters.find("path") == parameters.end()) {
+        Logger::error("REP: falta parámetro obligatorio -path");
+        return false;
+    }
+    if (parameters.find("name") == parameters.end()) {
+        Logger::error("REP: falta parámetro obligatorio -name");
+        return false;
+    }
+    std::string name = parameters["name"];
+    static const std::vector<std::string> valid = {
+        "mbr","disk","inode","block","bm_inode","bm_block","tree","sb","file","ls"
+    };
+    if (std::find(valid.begin(), valid.end(), name) == valid.end()) {
+        Logger::error("REP: valor inválido para -name: '" + name +
+                      "'. Valores válidos: mbr, disk, inode, block, bm_inode, bm_block, tree, sb, file, ls");
+        return false;
+    }
+    return true;
+}
+
+
+void RepCommand::execute() {
+    if (!validateParameters()) return;
+
+    std::string id         = parameters["id"];
+    std::string outputPath = parameters["path"];
+    std::string name       = parameters["name"];
+
+    // Buscar la partición montada por ID
+    MountedPartition mp;
+    if (!MountManager::getInstance().getById(id, mp)) {
+        Logger::error("REP: no existe ninguna partición montada con id '" + id + "'");
+        return;
+    }
+
+    Logger::info("REP: generando reporte '" + name + "' para id=" + id +
+                 " disco=" + mp.path);
+
+    if (name == "mbr") {
+        repMBR(mp.path, outputPath);
+    } else if (name == "disk") {
+        repDISK(mp.path, outputPath);
+    } else if (name == "sb") {
+        repSB(mp.path, mp.name, outputPath);
+    } else {
+        Logger::warning("REP: reporte '" + name +
+                        "' aún no implementado. Disponibles: mbr, disk, sb");
+    }
+}
+
+
+void RepCommand::repMBR(const std::string& diskPath,
+                        const std::string& outputPath) {
+    std::ifstream disk(diskPath, std::ios::binary);
+    if (!disk.is_open()) {
+        Logger::error("REP MBR: no se puede abrir el disco: " + diskPath);
+        return;
+    }
+    MBR mbr;
+    disk.read(reinterpret_cast<char*>(&mbr), sizeof(MBR));
+    if (!disk) {
+        Logger::error("REP MBR: error al leer el MBR");
+        disk.close();
+        return;
+    }
+
+    std::ostringstream html;
+    html << htmlBase("Reporte MBR");
+
+    // Título principal
+    html << "<div class='mbr-title'>REPORTE DE MBR</div>\n";
+
+    // Tabla campos del MBR 
+    html << "<table class='rep-table mbr'>\n";
+    html << "<tr><td class='field'>mbr_tamano</td><td>" << mbr.mbr_tamano << "</td></tr>\n";
+    html << "<tr><td class='field'>mbr_fecha_creacion</td><td>" << timeToString(mbr.mbr_fecha_creacion) << "</td></tr>\n";
+    html << "<tr><td class='field'>mbr_dsk_signature</td><td>" << mbr.mbr_dsk_signature << "</td></tr>\n";
+    char dskFit[2] = { mbr.dsk_fit, '\0' };
+    html << "<tr><td class='field'>dsk_fit</td><td>" << dskFit << "</td></tr>\n";
+    html << "</table>\n";
+
+    // Una sección por cada partición 
+    for (int i = 0; i < 4; i++) {
+        Partition& p = mbr.mbr_partitions[i];
+        bool isEmpty = (p.part_start <= 0 && p.part_s <= 0);
+        if (isEmpty) continue;
+
+        char nameBuf[17] = {0};
+        strncpy(nameBuf, p.part_name, 16);
+        char idBuf[5]  = {0};
+        strncpy(idBuf, p.part_id, 4);
+        char fitBuf[2] = { p.part_fit, '\0' };
+        char typeBuf[2]= { p.part_type, '\0' };
+
+        // Cabecera de sección según tipo
+        if (p.part_type == 'E') {
+            html << "<div class='sec-extended'>Particion Extendida</div>\n";
+        } else {
+            html << "<div class='sec-primary'>Particion</div>\n";
+        }
+
+        std::string tableClass = (p.part_type == 'E') ? "rep-table mbr" : "rep-table mbr";
+        html << "<table class='" << tableClass << "'>\n";
+        html << "<tr><td class='field'>part_status</td><td>" << (p.part_status == '1' ? "1" : "0") << "</td></tr>\n";
+        html << "<tr><td class='field'>part_type</td><td>" << typeBuf << "</td></tr>\n";
+        html << "<tr><td class='field'>part_fit</td><td>" << fitBuf << "</td></tr>\n";
+        html << "<tr><td class='field'>part_start</td><td>" << p.part_start << "</td></tr>\n";
+        html << "<tr><td class='field'>part_s</td><td>" << p.part_s << "</td></tr>\n";
+        html << "<tr><td class='field'>part_name</td><td>" << nameBuf << "</td></tr>\n";
+        html << "<tr><td class='field'>part_correlative</td><td>" << p.part_correlative << "</td></tr>\n";
+        html << "<tr><td class='field'>part_id</td><td>" << (idBuf[0] ? idBuf : "N/A") << "</td></tr>\n";
+        html << "</table>\n";
+
+        // Si es extendida, recorrer cadena EBR
+        if (p.part_type == 'E' && p.part_start > 0) {
+            int ebrOffset = p.part_start;
+            int ebrCount  = 0;
+            while (ebrOffset != -1 && ebrCount < 100) {
+                disk.seekg(ebrOffset, std::ios::beg);
+                EBR ebr;
+                disk.read(reinterpret_cast<char*>(&ebr), sizeof(EBR));
+                if (!disk) break;
+
+                char ebrName[17] = {0};
+                strncpy(ebrName, ebr.part_name, 16);
+                char ebrFit[2] = { ebr.part_fit, '\0' };
+
+                html << "<div class='sec-logical'>Particion Logica</div>\n";
+                html << "<table class='rep-table mbr-log'>\n";
+                html << "<tr><td class='field'>part_status</td><td>" << (ebr.part_mount == '1' ? "1" : "0") << "</td></tr>\n";
+                html << "<tr><td class='field'>part_next</td><td>" << ebr.part_next << "</td></tr>\n";
+                html << "<tr><td class='field'>part_fit</td><td>" << ebrFit << "</td></tr>\n";
+                html << "<tr><td class='field'>part_start</td><td>" << ebr.part_start << "</td></tr>\n";
+                html << "<tr><td class='field'>part_size</td><td>" << ebr.part_s << "</td></tr>\n";
+                html << "<tr><td class='field'>part_name</td><td>" << ebrName << "</td></tr>\n";
+                html << "</table>\n";
+
+                ebrOffset = ebr.part_next;
+                ebrCount++;
+            }
+        }
+    }
+
+    html << "<div style='text-align:center;background:#7e57c2;color:#fff;"
+         << "font-size:12px;padding:4px;margin-top:2px;'>Reporte de MBR</div>\n";
+    html << htmlFooter();
+    disk.close();
+    writeReport(html.str(), outputPath);
+}
+
+
+void RepCommand::repDISK(const std::string& diskPath,
+                         const std::string& outputPath) {
+    std::ifstream disk(diskPath, std::ios::binary);
+    if (!disk.is_open()) {
+        Logger::error("REP DISK: no se puede abrir el disco: " + diskPath);
+        return;
+    }
+    MBR mbr;
+    disk.read(reinterpret_cast<char*>(&mbr), sizeof(MBR));
+
+    struct PartInfo { int start, size; char type; char name[17]; };
+    std::vector<PartInfo> parts;
+    double usedByParts = 0;
+
+    for (int i = 0; i < 4; i++) {
+        Partition& p = mbr.mbr_partitions[i];
+        if (p.part_start > 0 && p.part_s > 0) {
+            PartInfo pi; pi.start=p.part_start; pi.size=p.part_s; pi.type=p.part_type;
+            memset(pi.name,0,17); strncpy(pi.name,p.part_name,16);
+            parts.push_back(pi); usedByParts+=p.part_s;
+        }
+    }
+    std::sort(parts.begin(),parts.end(),[](const PartInfo& a,const PartInfo& b){return a.start<b.start;});
+
+    double totalSize = (double)mbr.mbr_tamano;
+    double mbrSize   = (double)sizeof(MBR);
+    double freeSpace = totalSize - mbrSize - usedByParts;
+    if (freeSpace < 0) freeSpace = 0;
+
+    std::ostringstream html;
+    html << htmlBase("Reporte DISK");
+
+    html << "<div class='mbr-title'>REPORTE DE DISCO</div>\n";
+
+    // Diagrama proporcional
+    html << "<div class='disk-diagram'>\n";
+
+    // MBR
+    double mbrPct = (mbrSize / totalSize) * 100.0;
+    html << "<div class='disk-seg disk-seg-mbr' style='width:"
+         << std::fixed << std::setprecision(2) << mbrPct << "%;'>"
+         << "<span>MBR</span><span style='font-size:9px'>"
+         << std::fixed << std::setprecision(1) << mbrPct << "%</span></div>\n";
+
+    for (auto& pi : parts) {
+        double pct = ((double)pi.size / totalSize) * 100.0;
+
+        if (pi.type == 'E') {
+            // Contenedor extendido — leer EBRs para anidar lógicas
+            html << "<div class='disk-seg disk-seg-ext' style='width:"
+                 << std::fixed << std::setprecision(2) << pct << "%;'>\n";
+            html << "<div style='font-size:10px;font-weight:bold;color:#fff;'>"
+                 << pi.name << " (E)</div>\n";
+            html << "<div style='display:flex;height:40px;margin-top:4px;'>\n";
+
+            double extTotal = (double)pi.size;
+            double logUsed  = 0;
+            int ebrOff = pi.start;
+            int guard  = 0;
+            while (ebrOff != -1 && guard++ < 100) {
+                disk.seekg(ebrOff, std::ios::beg);
+                EBR ebr; disk.read(reinterpret_cast<char*>(&ebr), sizeof(EBR));
+                if (!disk) break;
+                char en[17]={0}; strncpy(en,ebr.part_name,16);
+                double lp = (ebr.part_s > 0) ? ((double)ebr.part_s / extTotal) * 100.0 : 0;
+                if (lp > 0) {
+                    html << "<div class='disk-seg disk-seg-log' style='width:"
+                         << std::fixed << std::setprecision(2) << lp << "%;height:100%;font-size:9px;'>"
+                         << en << "</div>\n";
+                    logUsed += (double)ebr.part_s;
+                }
+                ebrOff = ebr.part_next;
+            }
+            // Libre dentro de extendida
+            double freeExt = extTotal - logUsed;
+            if (freeExt > 0) {
+                double fp = (freeExt / extTotal) * 100.0;
+                html << "<div class='disk-seg disk-seg-free' style='width:"
+                     << std::fixed << std::setprecision(2) << fp << "%;height:100%;font-size:9px;'>Libre</div>\n";
+            }
+            html << "</div>\n</div>\n";
+        } else {
+            html << "<div class='disk-seg disk-seg-prim' style='width:"
+                 << std::fixed << std::setprecision(2) << pct << "%;'>"
+                 << "<span>" << pi.name << " (P)</span>"
+                 << "<span style='font-size:9px'>" << std::fixed << std::setprecision(1) << pct << "%</span>"
+                 << "</div>\n";
+        }
+    }
+
+    if (freeSpace > 0) {
+        double freePct = (freeSpace / totalSize) * 100.0;
+        html << "<div class='disk-seg disk-seg-free' style='width:"
+             << std::fixed << std::setprecision(2) << freePct << "%;'>"
+             << "<span>Libre</span><span style='font-size:9px'>"
+             << std::fixed << std::setprecision(1) << freePct << "%</span></div>\n";
+    }
+    html << "</div>\n"; // disk-diagram
+
+    //Leyenda
+    html << "<div class='disk-legend'>\n";
+    html << "<span class='leg-item'><span class='leg-dot' style='background:#616161'></span>MBR</span>\n";
+    html << "<span class='leg-item'><span class='leg-dot' style='background:#1565c0'></span>Primaria</span>\n";
+    html << "<span class='leg-item'><span class='leg-dot' style='background:#e65100'></span>Extendida</span>\n";
+    html << "<span class='leg-item'><span class='leg-dot' style='background:#2e7d32'></span>Logica</span>\n";
+    html << "<span class='leg-item'><span class='leg-dot' style='background:#ccc'></span>Libre</span>\n";
+    html << "</div>\n";
+
+    // Tabla detalle
+    html << "<table class='rep-table'>\n";
+    html << "<tr><th>#</th><th>Nombre</th><th>Tipo</th><th>Inicio</th><th>Tamano (bytes)</th><th>%</th></tr>\n";
+
+    double mp = (mbrSize / totalSize) * 100.0;
+    html << "<tr><td>0</td><td>MBR</td><td>-</td><td>0</td>"
+         << "<td>" << (int)mbrSize << "</td>"
+         << "<td>" << std::fixed << std::setprecision(2) << mp << "%</td></tr>\n";
+
+    int idx=1;
+    for(auto& pi:parts){
+        double pct=((double)pi.size/totalSize)*100.0;
+        std::string tl=(pi.type=='P')?"Primaria":(pi.type=='E')?"Extendida":"Logica";
+        html << "<tr><td>"<<idx<<"</td><td>"<<pi.name<<"</td><td>"<<tl<<"</td>"
+             << "<td>"<<pi.start<<"</td><td>"<<pi.size<<"</td>"
+             << "<td>"<<std::fixed<<std::setprecision(2)<<pct<<"%</td></tr>\n";
+        idx++;
+    }
+    if(freeSpace>0){
+        double fp=(freeSpace/totalSize)*100.0;
+        html<<"<tr><td>-</td><td>Libre</td><td>-</td><td>-</td>"
+            <<"<td>"<<(int)freeSpace<<"</td>"
+            <<"<td>"<<std::fixed<<std::setprecision(2)<<fp<<"%</td></tr>\n";
+    }
+    html << "</table>\n";
+
+    html << "<div style='text-align:center;background:#1565c0;color:#fff;"
+         << "font-size:12px;padding:4px;margin-top:2px;'>Reporte de Disco</div>\n";
+    html << htmlFooter();
+    disk.close();
+    writeReport(html.str(), outputPath);
+}
+
+//  repSB
+
+void RepCommand::repSB(const std::string& diskPath,
+                       const std::string& partName,
+                       const std::string& outputPath) {
+    std::ifstream disk(diskPath, std::ios::binary);
+    if (!disk.is_open()) {
+        Logger::error("REP SB: no se puede abrir el disco: " + diskPath);
+        return;
+    }
+
+    MBR mbr;
+    disk.read(reinterpret_cast<char*>(&mbr), sizeof(MBR));
+
+    int partStart = -1;
+    for (int i = 0; i < 4; i++) {
+        char nameBuf[17]={0};
+        strncpy(nameBuf, mbr.mbr_partitions[i].part_name, 16);
+        if (std::string(nameBuf)==partName && mbr.mbr_partitions[i].part_start>0) {
+            partStart = mbr.mbr_partitions[i].part_start;
+            break;
+        }
+    }
+
+    if (partStart == -1) {
+        Logger::error("REP SB: particion '" + partName + "' no encontrada");
+        disk.close(); return;
+    }
+
+    disk.seekg(partStart, std::ios::beg);
+    SuperBlock sb;
+    disk.read(reinterpret_cast<char*>(&sb), sizeof(SuperBlock));
+    disk.close();
+
+    if (sb.s_magic != 0xEF53) {
+        Logger::error("REP SB: magic invalido en particion '" + partName + "'");
+        Logger::warning("REP SB: ejecuta mkfs primero");
+        return;
+    }
+
+    std::ostringstream html;
+    html << htmlBase("Reporte SuperBloque - " + partName);
+
+    // Cabecera SB
+    html << "<table class='rep-table sb'>\n";
+    html << "<tr class='sb-header'><th colspan='2'>Super Bloque</th></tr>\n";
+
+    auto row=[&](const std::string& f, const std::string& v){
+        html << "<tr><td class='field'>" << f << "</td>"
+             << "<td>" << v << "</td></tr>\n";
+    };
+
+    row("s_filesystem_type", std::to_string(sb.s_filesystem_type));
+    row("s_inodes_count",    std::to_string(sb.s_inodes_count));
+    row("s_blocks_count",    std::to_string(sb.s_blocks_count));
+    row("s_free_blocks_count", std::to_string(sb.s_free_blocks_count));
+    row("s_free_inodes_count", std::to_string(sb.s_free_inodes_count));
+    row("s_mtime",   timeToString(sb.s_mtime));
+    row("s_umtime",  timeToString(sb.s_umtime));
+    row("s_mnt_count", std::to_string(sb.s_mnt_count));
+
+    std::ostringstream ms; ms << "0x" << std::uppercase << std::hex << sb.s_magic;
+    row("s_magic",        ms.str());
+    row("s_inode_s",      std::to_string(sb.s_inode_s));
+    row("s_block_s",      std::to_string(sb.s_block_s));
+    row("s_firts_ino",    std::to_string(sb.s_firts_ino));
+    row("s_first_blo",    std::to_string(sb.s_first_blo));
+    row("s_bm_inode_start", std::to_string(sb.s_bm_inode_start));
+    row("s_bm_block_start", std::to_string(sb.s_bm_block_start));
+    row("s_inode_start",  std::to_string(sb.s_inode_start));
+    row("s_block_start",  std::to_string(sb.s_block_start));
+
+    html << "<tr class='sb-footer'><td colspan='2'>Sistema de Archivos EXT2</td></tr>\n";
+    html << "</table>\n";
+
+    // Tabla de uso
+    if (sb.s_inodes_count > 0) {
+        int ui = sb.s_inodes_count - sb.s_free_inodes_count;
+        int ub = sb.s_blocks_count - sb.s_free_blocks_count;
+        html << "<table class='rep-table sb' style='margin-top:16px'>\n";
+        html << "<tr class='sb-header'><th>Recurso</th><th>Usados</th><th>Libres</th><th>Total</th></tr>\n";
+        html << "<tr><td class='field'>Inodos</td><td>"<<ui<<"</td><td>"<<sb.s_free_inodes_count<<"</td><td>"<<sb.s_inodes_count<<"</td></tr>\n";
+        html << "<tr><td class='field'>Bloques</td><td>"<<ub<<"</td><td>"<<sb.s_free_blocks_count<<"</td><td>"<<sb.s_blocks_count<<"</td></tr>\n";
+        html << "<tr class='sb-footer'><td colspan='4'>Uso del FS</td></tr>\n";
+        html << "</table>\n";
+    }
+
+    html << htmlFooter();
+    writeReport(html.str(), outputPath);
+}
+
+

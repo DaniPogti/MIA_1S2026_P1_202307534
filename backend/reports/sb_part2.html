@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Reporte SuperBloque - Part2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f0f0f0; font-family: Arial, sans-serif;
+         display: flex; justify-content: center; padding: 30px 20px; }
+  .report-wrap { width: 100%; max-width: 700px; }
+  /* ── SB / MBR shared table ── */
+  .rep-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .rep-table td { padding: 5px 10px; border: 1px solid #bbb; }
+  .rep-table .field { font-weight: bold; }
+  /* ── SB green theme ── */
+  .sb-header { background: #2e7d32; color: #fff; text-align: center;
+               font-size: 15px; font-weight: bold; padding: 8px; }
+  .sb-footer { background: #2e7d32; color: #fff; text-align: center;
+               font-size: 13px; padding: 5px; }
+  .rep-table.sb tr:nth-child(odd)  td { background: #a5d6a7; }
+  .rep-table.sb tr:nth-child(even) td { background: #ffffff; }
+  /* ── MBR purple/pink theme ── */
+  .sec-primary { background: #9575cd; color: #fff; font-weight: bold;
+                 padding: 5px 10px; text-align: center; font-size: 13px; }
+  .sec-logical { background: #ef9a9a; color: #fff; font-weight: bold;
+                 padding: 5px 10px; text-align: center; font-size: 13px; }
+  .sec-extended{ background: #ffb74d; color: #fff; font-weight: bold;
+                 padding: 5px 10px; text-align: center; font-size: 13px; }
+  .rep-table.mbr tr:nth-child(odd)  td { background: #ede7f6; }
+  .rep-table.mbr tr:nth-child(even) td { background: #ffffff; }
+  .rep-table.mbr-log tr:nth-child(odd)  td { background: #fce4ec; }
+  .rep-table.mbr-log tr:nth-child(even) td { background: #ffffff; }
+  .mbr-title { background: #7e57c2; color: #fff; text-align: center;
+               font-size: 16px; font-weight: bold; padding: 10px;
+               letter-spacing: 1px; margin-bottom: 2px; }
+  /* ── DISK diagram ── */
+  .disk-diagram { display: flex; border: 2px solid #555; height: 80px;
+                  width: 100%; overflow: hidden; margin: 16px 0 8px; }
+  .disk-seg { display: flex; flex-direction: column; align-items: center;
+              justify-content: center; border-right: 1px solid #555;
+              font-size: 11px; text-align: center; overflow: hidden;
+              padding: 2px; line-height: 1.3; color: #fff; font-weight: bold; }
+  .disk-seg:last-child { border-right: none; }
+  /* Segment colors */
+  .disk-seg-mbr  { background: #616161; }
+  .disk-seg-prim { background: #1565c0; }
+  .disk-seg-free { background: #bdbdbd; color: #555; font-weight: normal; }
+  /* Extended outer segment */
+  .disk-seg-ext  { background: #e65100; flex-direction: column; align-items: stretch;
+                   justify-content: flex-start; padding: 3px 2px; }
+  /* Logical inside extended */
+  .disk-seg-log  { background: #2e7d32; border-right: 1px solid #aaa; }
+  /* Legend */
+  .disk-legend { display: flex; gap: 16px; flex-wrap: wrap;
+                 margin: 8px 0 16px; font-size: 12px; }
+  .leg-item { display: flex; align-items: center; gap: 5px; }
+  .leg-dot  { width: 14px; height: 14px; border-radius: 2px; display: inline-block; }
+  /* Detail table (disk/mbr) */
+  .rep-table th  { background: #546e7a; color: #fff; padding: 5px 8px; border: 1px solid #90a4ae; }
+  .rep-table tr:nth-child(even) td { background: #eceff1; }
+  .rep-table td  { padding: 4px 8px; border: 1px solid #ccc; }
+
+</style>
+</head>
+<body>
+<div class="report-wrap">
+<table class='rep-table sb'>
+<tr class='sb-header'><th colspan='2'>Super Bloque</th></tr>
+<tr><td class='field'>s_filesystem_type</td><td>2</td></tr>
+<tr><td class='field'>s_inodes_count</td><td>1023</td></tr>
+<tr><td class='field'>s_blocks_count</td><td>3069</td></tr>
+<tr><td class='field'>s_free_blocks_count</td><td>3067</td></tr>
+<tr><td class='field'>s_free_inodes_count</td><td>1021</td></tr>
+<tr><td class='field'>s_mtime</td><td>2026-03-05 18:22:13</td></tr>
+<tr><td class='field'>s_umtime</td><td>N/A</td></tr>
+<tr><td class='field'>s_mnt_count</td><td>1</td></tr>
+<tr><td class='field'>s_magic</td><td>0xEF53</td></tr>
+<tr><td class='field'>s_inode_s</td><td>104</td></tr>
+<tr><td class='field'>s_block_s</td><td>64</td></tr>
+<tr><td class='field'>s_firts_ino</td><td>2</td></tr>
+<tr><td class='field'>s_first_blo</td><td>2</td></tr>
+<tr><td class='field'>s_bm_inode_start</td><td>307448</td></tr>
+<tr><td class='field'>s_bm_block_start</td><td>308471</td></tr>
+<tr><td class='field'>s_inode_start</td><td>311540</td></tr>
+<tr><td class='field'>s_block_start</td><td>417932</td></tr>
+<tr class='sb-footer'><td colspan='2'>Sistema de Archivos EXT2</td></tr>
+</table>
+<table class='rep-table sb' style='margin-top:16px'>
+<tr class='sb-header'><th>Recurso</th><th>Usados</th><th>Libres</th><th>Total</th></tr>
+<tr><td class='field'>Inodos</td><td>2</td><td>1021</td><td>1023</td></tr>
+<tr><td class='field'>Bloques</td><td>2</td><td>3067</td><td>3069</td></tr>
+<tr class='sb-footer'><td colspan='4'>Uso del FS</td></tr>
+</table>
+</div>
+</body>
+</html>

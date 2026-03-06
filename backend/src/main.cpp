@@ -7,6 +7,7 @@
 #include "commands/MountCommand.h"
 #include "commands/MountedCommand.h"
 #include "commands/MkfsCommand.h"
+#include "commands/RepCommand.h"
 #include <iostream>
 #include <string>
 #include <algorithm>
@@ -171,8 +172,9 @@ void executeCommand(const std::string& cmd) {
         
     // Comandos de reportes
     } else if (cmd == "rep") {
-        Logger::info("Comando: REP - Generar reporte");
-        Logger::warning("Comando aún no implementado");
+        RepCommand rep;
+        rep.setParameters(Parser::getParameters());
+        rep.execute();
         
     } else {
         Logger::error("Comando no reconocido: '" + cmd + "'");

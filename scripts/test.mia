@@ -37,4 +37,12 @@ mount -path="/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_20230753
 
 mounted
 
+mkfs -type=full -id=341A
 
+mkfs -id=342A
+
+rep -id=341B -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/reports/mbr_disco1.html -name=mbr
+
+rep -id=341A -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/reports/disk_disco2.html -name=disk
+
+rep -id=341A -path=/home/portillo/Escritorio/ARCHIVOS/PROYECTOS/MIA_1S2026_P1_202307534/backend/reports/sb_part2.html -name=sb
