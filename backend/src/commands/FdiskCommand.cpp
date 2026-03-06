@@ -41,6 +41,9 @@ void FdiskCommand::execute() {
 }
 
 bool FdiskCommand::validateParameters() {
+    if (!rejectUnknownParameters({"size", "unit", "path", "type", "name", "fit"})) {
+        return false;
+    }
     // Validar parámetros obligatorios
     if (!hasParameter("size")) {
         Logger::error("Falta el parámetro obligatorio: -size");

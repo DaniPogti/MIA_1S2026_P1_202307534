@@ -14,6 +14,9 @@
 #include <string>
 
 bool MkfsCommand::validateParameters() {
+    if (!rejectUnknownParameters({"id", "type"})) {
+        return false;
+    }
     if (!hasParameter("id")) {
         Logger::error("Falta parámetro obligatorio: -id");
         return false;

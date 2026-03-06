@@ -66,9 +66,9 @@
 <div class="report-wrap">
 <div class='mbr-title'>REPORTE DE MBR</div>
 <table class='rep-table mbr'>
-<tr><td class='field'>mbr_tamano</td><td>3072000</td></tr>
-<tr><td class='field'>mbr_fecha_creacion</td><td>2026-03-05 18:22:13</td></tr>
-<tr><td class='field'>mbr_dsk_signature</td><td>2033037466</td></tr>
+<tr><td class='field'>mbr_tamano</td><td>13631488</td></tr>
+<tr><td class='field'>mbr_fecha_creacion</td><td>2026-03-06 12:28:04</td></tr>
+<tr><td class='field'>mbr_dsk_signature</td><td>520355038</td></tr>
 <tr><td class='field'>dsk_fit</td><td>F</td></tr>
 </table>
 <div class='sec-primary'>Particion</div>
@@ -77,10 +77,32 @@
 <tr><td class='field'>part_type</td><td>P</td></tr>
 <tr><td class='field'>part_fit</td><td>W</td></tr>
 <tr><td class='field'>part_start</td><td>168</td></tr>
-<tr><td class='field'>part_s</td><td>307200</td></tr>
-<tr><td class='field'>part_name</td><td>Particion1</td></tr>
+<tr><td class='field'>part_s</td><td>4194304</td></tr>
+<tr><td class='field'>part_name</td><td>Part31</td></tr>
 <tr><td class='field'>part_correlative</td><td>1</td></tr>
 <tr><td class='field'>part_id</td><td>341</td></tr>
+</table>
+<div class='sec-primary'>Particion</div>
+<table class='rep-table mbr'>
+<tr><td class='field'>part_status</td><td>1</td></tr>
+<tr><td class='field'>part_type</td><td>P</td></tr>
+<tr><td class='field'>part_fit</td><td>W</td></tr>
+<tr><td class='field'>part_start</td><td>4194472</td></tr>
+<tr><td class='field'>part_s</td><td>4194304</td></tr>
+<tr><td class='field'>part_name</td><td>Part32</td></tr>
+<tr><td class='field'>part_correlative</td><td>2</td></tr>
+<tr><td class='field'>part_id</td><td>342</td></tr>
+</table>
+<div class='sec-primary'>Particion</div>
+<table class='rep-table mbr'>
+<tr><td class='field'>part_status</td><td>1</td></tr>
+<tr><td class='field'>part_type</td><td>P</td></tr>
+<tr><td class='field'>part_fit</td><td>W</td></tr>
+<tr><td class='field'>part_start</td><td>8388776</td></tr>
+<tr><td class='field'>part_s</td><td>1048576</td></tr>
+<tr><td class='field'>part_name</td><td>Part33</td></tr>
+<tr><td class='field'>part_correlative</td><td>-1</td></tr>
+<tr><td class='field'>part_id</td><td>N/A</td></tr>
 </table>
 <div style='text-align:center;background:#7e57c2;color:#fff;font-size:12px;padding:4px;margin-top:2px;'>Reporte de MBR</div>
 </div>

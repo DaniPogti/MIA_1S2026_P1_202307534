@@ -103,6 +103,9 @@ void MountCommand::execute() {
 }
 
 bool MountCommand::validateParameters() {
+    if (!rejectUnknownParameters({"path", "name"})) {
+        return false;
+    }
     if (!hasParameter("path")) {
         Logger::error("Falta el parámetro obligatorio: -path");
         return false;

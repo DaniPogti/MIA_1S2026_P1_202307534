@@ -91,6 +91,11 @@ void MkdiskCommand::execute() {
 }
 
 bool MkdiskCommand::validateParameters() {
+    // Rechazar parámetros desconocidos
+    if (!rejectUnknownParameters({"size", "unit", "fit", "path"})) {
+        return false;
+    }
+
     // Validar parámetro obligatorio: size
     if (!hasParameter("size")) {
         Logger::error("Falta el parámetro obligatorio: -size");

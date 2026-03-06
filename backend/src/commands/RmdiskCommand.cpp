@@ -50,6 +50,9 @@ void RmdiskCommand::execute() {
 }
 
 bool RmdiskCommand::validateParameters() {
+    if (!rejectUnknownParameters({"path"})) {
+        return false;
+    }
     // Validar parámetro obligatorio: path
     if (!hasParameter("path")) {
         Logger::error("Falta el parámetro obligatorio: -path");

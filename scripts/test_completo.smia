@@ -1,129 +1,260 @@
-# ================================================
-# Script de Prueba - ExtreamFS
-# Sistema de Archivos EXT2
-# ================================================
-# Autor: Estudiante MIA - Carnet 202307534
-# Fecha: 3 de marzo de 2026
-# Descripción: Script completo de prueba con todos
-#              los comandos principales del sistema
-# ================================================
+#!/bin/bash
+# Calificacion Proyecto 1
+# 2S 2025
+# Cambiar portillo -> por el usuario de su distribución de linux  
+# Cambiar "34" -> por los ultimos dos digitos de su carnet  
 
-# -------------------- DISCOS --------------------
+#----------------- 1. MKDISK  -----------------
+#----------------- MKDISK CON ERROR -----------------
+# ERROR PARAMETROS
+mkdisk -param=x -size=30 -path=/home/portillo/Calificacion_MIA/Discos/DiscoN.mia
 
-# Crear discos virtuales de diferentes tamaños
-mkdisk -size=10 -unit=M -path="/home/discos/Disco1.mia"
-mkdisk -size=5000 -unit=K -path="/home/discos/Disco2.mia"
-mkdisk -size=20 -unit=M -path="/home/discos/Disco3.mia"
+#----------------- CREACION DE DISCOS -----------------
+# ERROR PARAMETROS
+mkdisk -tamaño=3000 -unit=K -path=/home/portillo/Calificacion_MIA/Discos/DiscoN.mia
 
-# -------------------- PARTICIONES --------------------
+# 50M A
+Mkdisk -size=50 -unit=M -fit=FF -path=/home/portillo/Calificacion_MIA/Discos/Disco1.mia
 
-# Crear particiones en Disco1
-fdisk -size=3 -unit=M -type=P -path="/home/discos/Disco1.mia" -name=Particion1
-fdisk -size=2 -unit=M -type=P -path="/home/discos/Disco1.mia" -name=Particion2
+# 50M B
+Mkdisk -unit=k -size=51200 -fit=BF -path=/home/portillo/Calificacion_MIA/Discos/Disco2.mia
 
-# Crear partición extendida y lógicas en Disco2
-fdisk -size=2000 -unit=K -type=E -path="/home/discos/Disco2.mia" -name=Extendida
-fdisk -size=500 -unit=K -type=L -path="/home/discos/Disco2.mia" -name=Logica1
-fdisk -size=800 -unit=K -type=L -path="/home/discos/Disco2.mia" -name=Logica2
+# 13M C
+mkDisk -size=13 -path=/home/portillo/Calificacion_MIA/Discos/Disco3.mia
 
-# -------------------- MONTAJE --------------------
+# 50M D
+mkdisk -size=51200 -unit=K -path=/home/portillo/Calificacion_MIA/Discos/Disco4.mia
 
-# Montar particiones
-mount -path="/home/discos/Disco1.mia" -name=Particion1
-mount -path="/home/discos/Disco1.mia" -name=Particion2
-mount -path="/home/discos/Disco2.mia" -name=Logica1
+# 20M E
+mkDisk -size=20 -unit=M -fit=WF -path=/home/portillo/Calificacion_MIA/Discos/Disco5.mia
 
-# Ver particiones montadas
+# 50M F X
+Mkdisk -size=50 -unit=M -fit=FF -path=/home/portillo/Calificacion_MIA/Discos/Disco6.mia
+
+# 50M G X
+Mkdisk -size=50 -unit=M -fit=FF -path=/home/portillo/Calificacion_MIA/Discos/Disco7.mia
+
+# 50M H X
+mkdisk -size=51200 -unit=K -path=/home/portillo/Calificacion_MIA/Discos/Disco8.mia
+
+# 50M I X
+mkdisk -size=51200 -unit=K -path=/home/portillo/Calificacion_MIA/Discos/Disco9.mia
+
+# 50M J X
+mkdisk -size=51200 -unit=K -path=/home/portillo/Calificacion_MIA/Discos/Disco10.mia
+
+#-----------------2. RMDISK-----------------
+#ERROR DISCO NO EXISTE
+rmdisk -path=/home/portillo/Calificacion_MIA/Discos/DiscoN.mia
+
+# BORRANDO DISCO
+rmdisk -path=/home/portillo/Calificacion_MIA/Discos/Disco6.mia
+
+# BORRANDO DISCO
+rmdisk -path=/home/portillo/Calificacion_MIA/Discos/Disco7.mia
+
+# BORRANDO DISCO
+rmdisk -path=/home/portillo/Calificacion_MIA/Discos/Disco8.mia
+
+# BORRANDO DISCO
+rmdisk -path=/home/portillo/Calificacion_MIA/Discos/Disco9.mia
+
+# BORRANDO DISCO
+rmdisk -path=/home/portillo/Calificacion_MIA/Discos/Disco10.mia
+
+#-----------------3. FDISK-----------------
+#-----------------CREACION DE PARTICIONES-----------------
+#DISCO 1
+# ERROR RUTA NO ENCONTRADA
+fdisk -type=P -unit=b -name=PartErr -size=10485760 -path=/home/portillo/Calificacion_MIA/Discos/DiscoN.mia -fit=BF 
+
+# PRIMARIA 10M
+fdisk -type=P -unit=b -name=Part11 -size=10485760 -path=/home/portillo/Calificacion_MIA/Discos/Disco1.mia -fit=BF
+
+# PRIMARIA 10M
+fdisk -type=P -unit=k -name=Part12 -size=10240 -path=/home/portillo/Calificacion_MIA/Discos/Disco1.mia -fit=BF
+
+# PRIMARIA 10M
+fdisk -type=P -unit=M -name=Part13 -size=10 -path=/home/portillo/Calificacion_MIA/Discos/Disco1.mia -fit=BF
+
+# PRIMARIA 10M
+fdisk -type=P -unit=b -name=Part14 -size=10485760 -path=/home/portillo/Calificacion_MIA/Discos/Disco1.mia -fit=BF
+
+#ERR LMITE PARTICION PRIMARIA
+fdisk -type=P -unit=b -name=PartErr -size=10485760 -path=/home/portillo/Calificacion_MIA/Discos/Disco1.mia -fit=BF
+
+# LIBRE DISCO 1: 50-4*10 = 10 -> 20%
+
+#DISCO 3
+# ERROR FALTA ESPACIO
+fdisk -type=P -unit=m -name=PartErr -size=20 -path=/home/portillo/Calificacion_MIA/Discos/Disco3.mia
+
+#4M
+fdisk -type=P -unit=m -name=Part31 -size=4 -path=/home/portillo/Calificacion_MIA/Discos/Disco3.mia
+
+#4M
+fdisk -type=P -unit=m -name=Part32 -size=4 -path=/home/portillo/Calificacion_MIA/Discos/Disco3.mia
+
+#1M
+fdisk -type=P -unit=m -name=Part33 -size=1 -path=/home/portillo/Calificacion_MIA/Discos/Disco3.mia
+
+#LIBRE DISCO 3: 13-9= 4 -> 30.77%
+
+#-----------------MOUNT-----------------
+#-----------------MONTAR PARTICIONES-----------------
+#DISCO 1
+#341A -> 34 sus ultimos dos digitos del carnet
+mount -path=/home/portillo/Calificacion_MIA/Discos/Disco1.mia -name=Part11
+
+#342A -> 34 sus ultimos dos digitos del carnet
+mount -path=/home/portillo/Calificacion_MIA/Discos/Disco1.mia -name=Part12
+
+#ERROR PARTICION YA MONTADA
+mount -path=/home/portillo/Calificacion_MIA/Discos/Disco1.mia -name=Part11
+
+#DISCO 3
+#ERROR PARTCION NO EXISTE
+mount -path=/home/portillo/Calificacion_MIA/Discos/Disco3.mia -name=Part0
+
+#341B -> 34 sus ultimos dos digitos del carnet
+mount -path=/home/portillo/Calificacion_MIA/Discos/Disco3.mia -name=Part31
+
+#342B -> 34 sus ultimos dos digitos del carnet
+mount -path=/home/portillo/Calificacion_MIA/Discos/Disco3.mia -name=Part32
+
+#-----------------MOUNT-----------------
+# ENLISTAR
 mounted
 
-# -------------------- FORMATEO --------------------
+#-----------------REPORTES PARTE 1-----------------
+#DISCO 1
+#ERROR ID NO ENCONTRADO
+rep -id=A341 -Path=/home/portillo/Calificacion_MIA/Reportes/p1_rE.jpg -name=mbr
 
-# Formatear las particiones montadas con EXT2
+#REPORTE DISK
+rep -id=341A -Path=/home/portillo/Calificacion_MIA/Reportes/p1_r1_disk.jpg -name=disk
+
+#REPORTE MBR 
+rep -id=341A -Path=/home/portillo/Calificacion_MIA/Reportes/p1_r2_mbr.jpg -name=mbr
+
+#DISCO 3
+#ERROR ID NO ENCONTRADO
+rep -id=343B -Path=/home/portillo/Calificacion_MIA/Reportes/p1_rE_mbr.jpg -name=mbr
+
+#REPORTE DISK
+rep -id=341B -Path=/home/portillo/Calificacion_MIA/Reportes/p1_r3_disk.jpg -name=disk
+
+#REPORTE MBR
+rep -id=342B -Path=/home/portillo/Calificacion_MIA/Reportes/p1_r4_disk.jpg -name=mbr
+
+#-----------------5. MKFS-----------------
 mkfs -type=full -id=341A
-mkfs -type=full -id=342A
-mkfs -type=full -id=341B
 
-# -------------------- USUARIOS Y GRUPOS --------------------
-
-# Iniciar sesión como root en la primera partición
+#IMPLEMENTADO HASTA ESTE PUNTO YEEEIII
+#-----------------PARTE 3-----------------
+#-----------------7. LOGIN-----------------
 login -user=root -pass=123 -id=341A
 
-# Crear grupos
+#ERROR SESION INICIADA
+login -user=root -pass=123 -id=341A
+
+#-----------------9. MKGRP-----------------
 mkgrp -name=usuarios
-mkgrp -name=profesores
-mkgrp -name=estudiantes
+mkgrp -name=adm
+mkgrp -name=mail
+mkgrp -name=news
+mkgrp -name=sys
 
-# Crear usuarios
-mkusr -user=user1 -pass=password1 -grp=usuarios
-mkusr -user=user2 -pass=password2 -grp=usuarios
-mkusr -user=profesor1 -pass=prof123 -grp=profesores
-mkusr -user=estudiante1 -pass=est123 -grp=estudiantes
+#ERROR YA EXISTE EL GRUPO
+mkgrp -name=sys
 
-# Mostrar archivo de usuarios
+#-----------------6. CAT-----------------
 cat -file1=/users.txt
 
-# Cerrar sesión
+#-----------------10. RMGR-----------------
+rmgrp -name=mail
+
+#-----------------6. CAT-----------------
+cat -file1=/users.txt
+
+#-----------------11. MKUSR-----------------------------------------------
+mkusr -user="usuario1" -pass=password -grp=root
+mkusr -user="user1" -pass=abc -grp=usuarios
+mkusr -user="user2" -pass=abc -grp=usuarios
+
+#ERROR EL USUARIO YA EXISTE
+mkusr -user="user2" -pass=abc -grp=usuarios
+
+#ERROR GRUPO NO EXISTE
+mkusr -user="user3" -pass=abc -grp=system
+
+#-----------------6. CAT-----------------
+cat -file1=/users.txt
+
+#-----------------13. CHGRP-----------------
+chgrp -user=user2 -grp=adm
+
+#-----------------6. CAT-----------------
+cat -file1=/users.txt
+
+#-----------------12. RMUSR-----------------
+rmusr -user=user2
+
+#-----------------6. CAT-----------------
+cat -file1=/users.txt
+
+#-----------------15. MKDIR-----------------
+mkdir -path=/bin
+
+# ERROR NO EXISTEN LAS CARPETAS PADRES
+mkdir -path="/home/archivos/archivos 24"
+
+mkdir -p -path=/home/archivos/user/docs/usac
+mkdir -p -path=/home/archivos/carpeta1/carpeta2/carpeta3/carpeta4/carpeta5
+
+#-----------------8. LOGOUT-----------------
 logout
+logout #ERROR NO HAY SESION INICIADA
 
-# Iniciar sesión con un usuario normal
-login -user=user1 -pass=password1 -id=341A
+#-----------------7. LOGIN-----------------
+#Validar un inicio de sesión para un usuario creado
+login -user=user1 -pass=abc -id=341A
+logout 
 
-# -------------------- ARCHIVOS Y CARPETAS --------------------
+#Regresamos al root 
+login -user=root -pass=123 -id=341A
 
-# Crear estructura de directorios
-mkdir -p -path="/home"
-mkdir -p -path="/home/user1"
-mkdir -p -path="/home/user1/documentos"
-mkdir -p -path="/home/user1/imagenes"
+#-----------------14. MKFILE-----------------
+mkfile -path=/home/archivos/user/docs/Tarea.txt -size=75
+mkfile -path=/home/archivos/user/docs/Tarea2.txt -size=768
 
-# Crear archivos
-mkfile -path="/home/user1/documentos/archivo1.txt" -size=100
-mkfile -path="/home/user1/documentos/archivo2.txt" -size=250
-mkfile -r -path="/home/user1/imagenes/foto.txt" -size=500
+#Para este comando hay que crear un archivo en la computadora y en cont poner su primer nombre
+#Crear un archivo txt en su Escritorio llamado NAME
+# Cambiar la ruta del cont por la del archivo NAME.txt que creo
+mkfile -path=/home/archivos/user/docs/Tarea3.txt -size=10 -cont=/home/portillo/Calificacion_MIA/CONT/NAME.txt
 
-# Leer archivos
-cat -file1="/home/user1/documentos/archivo1.txt"
+#ERROR NO EXISTE RUTA
+mkfile -path="/home/archivos/noexiste/b1.txt"
 
-# -------------------- REPORTES --------------------
+#ERROR NEGATIVO
+mkfile -path="/home/archivos/b1.txt" -size=-45
 
-# Generar reporte del MBR
-rep -id=341A -path="/home/reportes/reporte_mbr.jpg" -name=mbr
+#RECURSIVO
+mkfile -r -path=/home/archivos/user/docs/usac/archivos/proyectos/fase1/entrada.txt
 
-# Generar reporte de estructura del disco
-rep -id=341A -path="/home/reportes/reporte_disk.jpg" -name=disk
+#-----------------6. CAT-----------------
+cat -file1=/home/archivos/user/docs/Tarea2.txt
+cat -file1=/home/archivos/user/docs/Tarea3.txt
 
-# Generar reporte del SuperBlock
-rep -id=341A -path="/home/reportes/reporte_sb.jpg" -name=sb
+#------------------------REPORTES PARTE 4----------------
+rep -id=341A -path=/home/portillo/Calificacion_MIA/Reportes/p4_r1_inode.jpg" -name=inode
+rep -id=341A -path=/home/portillo/Calificacion_MIA/Reportes/p4_r2_block.jpg" -name=block
+rep -id=341A -path=/home/portillo/Calificacion_MIA/Reportes/p4_r3_bm_inode.txt" -name=bm_inode
+rep -id=341A -path=/home/portillo/Calificacion_MIA/Reportes/p4_r4_bm_block.txt" -name=bm_block
+rep -id=341A -path=/home/portillo/Calificacion_MIA/Reportes/p4_r5_sb.jpg" -name=sb
+rep -id=341A -path=/home/portillo/Calificacion_MIA/Reportes/p4_r6_file.jpg" -path_file_ls=/home/archivos/user/docs/Tarea2.txt  -name=file
+rep -id=341A -path=/home/portillo/Calificacion_MIA/Reportes/p4_r7_ls.jpg" -path_file_ls=/home/archivos/user/docs -name=ls
+rep -id=341A -path=/home/portillo/Calificacion_MIA/Reportes/p4_r8_tree.png" -name=tree
 
-# Generar reporte de inodos
-rep -id=341A -path="/home/reportes/reporte_inode.jpg" -name=inode
-
-# Generar reporte de bloques
-rep -id=341A -path="/home/reportes/reporte_block.jpg" -name=block
-
-# Generar bitmap de inodos
-rep -id=341A -path="/home/reportes/reporte_bm_inode.txt" -name=bm_inode
-
-# Generar bitmap de bloques
-rep -id=341A -path="/home/reportes/reporte_bm_block.txt" -name=bm_block
-
-# Generar árbol del sistema de archivos
-rep -id=341A -path="/home/reportes/reporte_tree.jpg" -name=tree
-
-# Generar reporte de archivo específico
-rep -id=341A -path="/home/reportes/reporte_file.txt" -name=file -path_file_ls=/users.txt
-
-# Generar reporte de listado
-rep -id=341A -path="/home/reportes/reporte_ls.jpg" -name=ls -path_file_ls=/home/user1
-
-# -------------------- LIMPIEZA --------------------
-
-# Cerrar sesión
+#------------------------8. LOGOUT------------------------
 logout
-
-# Eliminar un disco (cuidado!)
-# rmdisk -path="/home/discos/Disco3.mia"
-
-# ================================================
-# FIN DEL SCRIPT
-# ================================================

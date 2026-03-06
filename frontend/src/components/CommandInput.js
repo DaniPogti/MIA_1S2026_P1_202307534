@@ -9,7 +9,7 @@ function CommandInput({ commands, onChange, disabled }) {
         value={commands}
         onChange={onChange}
         disabled={disabled}
-        placeholder="Escribe tus comandos aquí o carga un archivo de script .smia&#10;&#10;Ejemplos:&#10;mkdisk -size=3000 -unit=K -path=/home/Disco1.mia&#10;fdisk -size=300 -path=/home/Disco1.mia -name=Particion1&#10;mount -path=/home/Disco1.mia -name=Particion1&#10;&#10;# Los comentarios comienzan con #"
+        placeholder="Escribir Comandos aqui :P"
         spellCheck="false"
       />
       <div className="command-input-footer">

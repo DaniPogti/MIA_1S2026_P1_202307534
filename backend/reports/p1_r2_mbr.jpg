@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>Reporte DISK</title>
+<title>Reporte MBR</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #f0f0f0; font-family: Arial, sans-serif;
@@ -64,35 +64,58 @@
 </head>
 <body>
 <div class="report-wrap">
-<div class='mbr-title'>REPORTE DE DISCO</div>
-<div class='disk-diagram'>
-<div class='disk-seg disk-seg-mbr' style='width:0.01%;'><span>MBR</span><span style='font-size:9px'>0.0%</span></div>
-<div class='disk-seg disk-seg-ext' style='width:10.00%;'>
-<div style='font-size:10px;font-weight:bold;color:#fff;'>Particion2 (E)</div>
-<div style='display:flex;height:40px;margin-top:4px;'>
-<div class='disk-seg disk-seg-free' style='width:100.00%;height:100%;font-size:9px;'>Libre</div>
-</div>
-</div>
-<div class='disk-seg disk-seg-prim' style='width:10.00%;'><span>Part2 (P)</span><span style='font-size:9px'>10.0%</span></div>
-<div class='disk-seg disk-seg-prim' style='width:10.00%;'><span>Part1 (P)</span><span style='font-size:9px'>10.0%</span></div>
-<div class='disk-seg disk-seg-free' style='width:69.99%;'><span>Libre</span><span style='font-size:9px'>70.0%</span></div>
-</div>
-<div class='disk-legend'>
-<span class='leg-item'><span class='leg-dot' style='background:#616161'></span>MBR</span>
-<span class='leg-item'><span class='leg-dot' style='background:#1565c0'></span>Primaria</span>
-<span class='leg-item'><span class='leg-dot' style='background:#e65100'></span>Extendida</span>
-<span class='leg-item'><span class='leg-dot' style='background:#2e7d32'></span>Logica</span>
-<span class='leg-item'><span class='leg-dot' style='background:#ccc'></span>Libre</span>
-</div>
-<table class='rep-table'>
-<tr><th>#</th><th>Nombre</th><th>Tipo</th><th>Inicio</th><th>Tamano (bytes)</th><th>%</th></tr>
-<tr><td>0</td><td>MBR</td><td>-</td><td>0</td><td>168</td><td>0.01%</td></tr>
-<tr><td>1</td><td>Particion2</td><td>Extendida</td><td>168</td><td>307200</td><td>10.00%</td></tr>
-<tr><td>2</td><td>Part2</td><td>Primaria</td><td>307368</td><td>307200</td><td>10.00%</td></tr>
-<tr><td>3</td><td>Part1</td><td>Primaria</td><td>614568</td><td>307200</td><td>10.00%</td></tr>
-<tr><td>-</td><td>Libre</td><td>-</td><td>-</td><td>2150232</td><td>69.99%</td></tr>
+<div class='mbr-title'>REPORTE DE MBR</div>
+<table class='rep-table mbr'>
+<tr><td class='field'>mbr_tamano</td><td>52428800</td></tr>
+<tr><td class='field'>mbr_fecha_creacion</td><td>2026-03-06 12:28:04</td></tr>
+<tr><td class='field'>mbr_dsk_signature</td><td>520355038</td></tr>
+<tr><td class='field'>dsk_fit</td><td>F</td></tr>
 </table>
-<div style='text-align:center;background:#1565c0;color:#fff;font-size:12px;padding:4px;margin-top:2px;'>Reporte de Disco</div>
+<div class='sec-primary'>Particion</div>
+<table class='rep-table mbr'>
+<tr><td class='field'>part_status</td><td>1</td></tr>
+<tr><td class='field'>part_type</td><td>P</td></tr>
+<tr><td class='field'>part_fit</td><td>B</td></tr>
+<tr><td class='field'>part_start</td><td>168</td></tr>
+<tr><td class='field'>part_s</td><td>10485760</td></tr>
+<tr><td class='field'>part_name</td><td>Part11</td></tr>
+<tr><td class='field'>part_correlative</td><td>1</td></tr>
+<tr><td class='field'>part_id</td><td>341</td></tr>
+</table>
+<div class='sec-primary'>Particion</div>
+<table class='rep-table mbr'>
+<tr><td class='field'>part_status</td><td>1</td></tr>
+<tr><td class='field'>part_type</td><td>P</td></tr>
+<tr><td class='field'>part_fit</td><td>B</td></tr>
+<tr><td class='field'>part_start</td><td>10485928</td></tr>
+<tr><td class='field'>part_s</td><td>10485760</td></tr>
+<tr><td class='field'>part_name</td><td>Part12</td></tr>
+<tr><td class='field'>part_correlative</td><td>2</td></tr>
+<tr><td class='field'>part_id</td><td>342</td></tr>
+</table>
+<div class='sec-primary'>Particion</div>
+<table class='rep-table mbr'>
+<tr><td class='field'>part_status</td><td>1</td></tr>
+<tr><td class='field'>part_type</td><td>P</td></tr>
+<tr><td class='field'>part_fit</td><td>B</td></tr>
+<tr><td class='field'>part_start</td><td>20971688</td></tr>
+<tr><td class='field'>part_s</td><td>10485760</td></tr>
+<tr><td class='field'>part_name</td><td>Part13</td></tr>
+<tr><td class='field'>part_correlative</td><td>-1</td></tr>
+<tr><td class='field'>part_id</td><td>N/A</td></tr>
+</table>
+<div class='sec-primary'>Particion</div>
+<table class='rep-table mbr'>
+<tr><td class='field'>part_status</td><td>1</td></tr>
+<tr><td class='field'>part_type</td><td>P</td></tr>
+<tr><td class='field'>part_fit</td><td>B</td></tr>
+<tr><td class='field'>part_start</td><td>31457448</td></tr>
+<tr><td class='field'>part_s</td><td>10485760</td></tr>
+<tr><td class='field'>part_name</td><td>Part14</td></tr>
+<tr><td class='field'>part_correlative</td><td>-1</td></tr>
+<tr><td class='field'>part_id</td><td>N/A</td></tr>
+</table>
+<div style='text-align:center;background:#7e57c2;color:#fff;font-size:12px;padding:4px;margin-top:2px;'>Reporte de MBR</div>
 </div>
 </body>
 </html>

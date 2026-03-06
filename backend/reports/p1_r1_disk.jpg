@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>Reporte SuperBloque - Part2</title>
+<title>Reporte DISK</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #f0f0f0; font-family: Arial, sans-serif;
@@ -64,33 +64,32 @@
 </head>
 <body>
 <div class="report-wrap">
-<table class='rep-table sb'>
-<tr class='sb-header'><th colspan='2'>Super Bloque</th></tr>
-<tr><td class='field'>s_filesystem_type</td><td>2</td></tr>
-<tr><td class='field'>s_inodes_count</td><td>1023</td></tr>
-<tr><td class='field'>s_blocks_count</td><td>3069</td></tr>
-<tr><td class='field'>s_free_blocks_count</td><td>3067</td></tr>
-<tr><td class='field'>s_free_inodes_count</td><td>1021</td></tr>
-<tr><td class='field'>s_mtime</td><td>2026-03-05 18:22:13</td></tr>
-<tr><td class='field'>s_umtime</td><td>N/A</td></tr>
-<tr><td class='field'>s_mnt_count</td><td>1</td></tr>
-<tr><td class='field'>s_magic</td><td>0xEF53</td></tr>
-<tr><td class='field'>s_inode_s</td><td>104</td></tr>
-<tr><td class='field'>s_block_s</td><td>64</td></tr>
-<tr><td class='field'>s_firts_ino</td><td>2</td></tr>
-<tr><td class='field'>s_first_blo</td><td>2</td></tr>
-<tr><td class='field'>s_bm_inode_start</td><td>307448</td></tr>
-<tr><td class='field'>s_bm_block_start</td><td>308471</td></tr>
-<tr><td class='field'>s_inode_start</td><td>311540</td></tr>
-<tr><td class='field'>s_block_start</td><td>417932</td></tr>
-<tr class='sb-footer'><td colspan='2'>Sistema de Archivos EXT2</td></tr>
+<div class='mbr-title'>REPORTE DE DISCO</div>
+<div class='disk-diagram'>
+<div class='disk-seg disk-seg-mbr' style='width:0.00%;'><span>MBR</span><span style='font-size:9px'>0.0%</span></div>
+<div class='disk-seg disk-seg-prim' style='width:20.00%;'><span>Part11 (P)</span><span style='font-size:9px'>20.0%</span></div>
+<div class='disk-seg disk-seg-prim' style='width:20.00%;'><span>Part12 (P)</span><span style='font-size:9px'>20.0%</span></div>
+<div class='disk-seg disk-seg-prim' style='width:20.00%;'><span>Part13 (P)</span><span style='font-size:9px'>20.0%</span></div>
+<div class='disk-seg disk-seg-prim' style='width:20.00%;'><span>Part14 (P)</span><span style='font-size:9px'>20.0%</span></div>
+<div class='disk-seg disk-seg-free' style='width:20.00%;'><span>Libre</span><span style='font-size:9px'>20.0%</span></div>
+</div>
+<div class='disk-legend'>
+<span class='leg-item'><span class='leg-dot' style='background:#616161'></span>MBR</span>
+<span class='leg-item'><span class='leg-dot' style='background:#1565c0'></span>Primaria</span>
+<span class='leg-item'><span class='leg-dot' style='background:#e65100'></span>Extendida</span>
+<span class='leg-item'><span class='leg-dot' style='background:#2e7d32'></span>Logica</span>
+<span class='leg-item'><span class='leg-dot' style='background:#ccc'></span>Libre</span>
+</div>
+<table class='rep-table'>
+<tr><th>#</th><th>Nombre</th><th>Tipo</th><th>Inicio</th><th>Tamano (bytes)</th><th>%</th></tr>
+<tr><td>0</td><td>MBR</td><td>-</td><td>0</td><td>168</td><td>0.00%</td></tr>
+<tr><td>1</td><td>Part11</td><td>Primaria</td><td>168</td><td>10485760</td><td>20.00%</td></tr>
+<tr><td>2</td><td>Part12</td><td>Primaria</td><td>10485928</td><td>10485760</td><td>20.00%</td></tr>
+<tr><td>3</td><td>Part13</td><td>Primaria</td><td>20971688</td><td>10485760</td><td>20.00%</td></tr>
+<tr><td>4</td><td>Part14</td><td>Primaria</td><td>31457448</td><td>10485760</td><td>20.00%</td></tr>
+<tr><td>-</td><td>Libre</td><td>-</td><td>-</td><td>10485592</td><td>20.00%</td></tr>
 </table>
-<table class='rep-table sb' style='margin-top:16px'>
-<tr class='sb-header'><th>Recurso</th><th>Usados</th><th>Libres</th><th>Total</th></tr>
-<tr><td class='field'>Inodos</td><td>2</td><td>1021</td><td>1023</td></tr>
-<tr><td class='field'>Bloques</td><td>2</td><td>3067</td><td>3069</td></tr>
-<tr class='sb-footer'><td colspan='4'>Uso del FS</td></tr>
-</table>
+<div style='text-align:center;background:#1565c0;color:#fff;font-size:12px;padding:4px;margin-top:2px;'>Reporte de Disco</div>
 </div>
 </body>
 </html>

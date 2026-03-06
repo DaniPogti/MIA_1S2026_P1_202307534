@@ -25,8 +25,8 @@ function CommandOutput({ output }) {
       <div className="output-content">
         {output.length === 0 ? (
           <div className="output-empty">
-            <div className="empty-icon">📋</div>
-            <p>No hay salida aún</p>
+            <div className="empty-icon"></div>
+            <p>Vacio :/</p>
             <p className="empty-hint">Los resultados de los comandos aparecerán aquí</p>
           </div>
         ) : (

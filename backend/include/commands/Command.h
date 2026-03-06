@@ -3,41 +3,43 @@
 
 #include <string>
 #include <map>
+#include <set>
+#include "utils/Logger.h"
 
 /**
- * @brief Clase abstracta base de los comandos
- * comandos heredarán esta clase
+ * @brief Clase abstracta base para todos los comandos
+ * Todos los comandos del sistema heredarán de esta clase
  */
 class Command {
 public:
     /**
-     * @brief Constructor 
+     * @brief Constructor por defecto
      */
     Command() {}
     
     /**
-     * @brief Destructor 
+     * @brief Destructor virtual
      */
     virtual ~Command() {}
     
     /**
-     * @brief bstracto para ejecutar comando
-     * 
+     * @brief Método abstracto para ejecutar el comando
+     * Cada comando implementará su propia lógica
      */
     virtual void execute() = 0;
     
     /**
-     * @brief parámetros comando
-     * @param params Mapa de parámetros nombre y valor
+     * @brief Establece los parámetros del comando
+     * @param params Mapa de parámetros (nombre -> valor)
      */
     virtual void setParameters(const std::map<std::string, std::string>& params) {
         this->parameters = params;
     }
     
     /**
-     * @brief Obtiene el valor parámetro
-     * @param key Nombre 
-     * @return Valor parámetro "" si no existe
+     * @brief Obtiene el valor de un parámetro
+     * @param key Nombre del parámetro
+     * @return Valor del parámetro, "" si no existe
      */
     std::string getParameter(const std::string& key) const {
         auto it = parameters.find(key);
@@ -48,28 +50,44 @@ public:
     }
     
     /**
-     * @brief si existe un parámetro
-     * @param key Nombre d
-     * @return true si existe
+     * @brief Verifica si existe un parámetro
+     * @param key Nombre del parámetro
+     * @return true si el parámetro existe
      */
     bool hasParameter(const std::string& key) const {
         return parameters.find(key) != parameters.end();
     }
     
     /**
-     * @brief Obtiene nombre comando
-     * @return Nombre comando minúsculas
+     * @brief Obtiene el nombre del comando
+     * @return Nombre del comando en minúsculas
      */
     virtual std::string getName() const = 0;
     
 protected:
-    std::map<std::string, std::string> parameters; 
+    std::map<std::string, std::string> parameters;
+
+    /**
+     * @brief Verifica que no haya parámetros desconocidos
+     * @param validKeys Conjunto de claves 
+     * @return true si todos los parámetros validos
+     */
+    bool rejectUnknownParameters(const std::set<std::string>& validKeys) const {
+        for (const auto& kv : parameters) {
+            if (validKeys.find(kv.first) == validKeys.end()) {
+                Logger::error("Parametro desconocido: -" + kv.first);
+                return false;
+            }
+        }
+        return true;
+    }
+
     
     /**
      * @brief Valida los parámetros obligatorios
-     * @param required Array de nombres parámetros 
-     * @param count Cantidad de parámetros 
-     * @return true si parámetros existen
+     * @param required Array de nombres de parámetros requeridos
+     * @param count Cantidad de parámetros requeridos
+     * @return true si todos los parámetros existen
      */
     bool validateRequiredParameters(const std::string* required, int count) const {
         for (int i = 0; i < count; i++) {

@@ -57,15 +57,32 @@ static void mkdirRecursive(const std::string& filePath) {
 
 bool RepCommand::writeReport(const std::string& htmlContent,
                              const std::string& outputPath) {
-    mkdirRecursive(outputPath);
-    std::ofstream out(outputPath);
+    
+    std::string finalPath = outputPath;
+    size_t dotPos = outputPath.find_last_of('.');
+    size_t slashPos = outputPath.find_last_of('/');
+    bool hasDot = (dotPos != std::string::npos &&
+                   (slashPos == std::string::npos || dotPos > slashPos));
+    if (hasDot) {
+        std::string ext = outputPath.substr(dotPos);
+        if (ext != ".html") {
+            finalPath = outputPath.substr(0, dotPos) + ".html";
+            Logger::warning("Extension cambiada a .html -> " + finalPath);
+        }
+    } else {
+        finalPath = outputPath + ".html";
+    }
+
+    mkdirRecursive(finalPath);
+    std::ofstream out(finalPath);
     if (!out.is_open()) {
-        Logger::error("No se pudo crear el archivo: " + outputPath);
+        Logger::error("No se pudo crear el archivo: " + finalPath);
         return false;
     }
     out << htmlContent;
     out.close();
-    Logger::success("Reporte generado en: " + outputPath);
+    Logger::success("Reporte generado en: " + finalPath);
+    Logger::info("Abre el archivo en navegador");
     return true;
 }
 
@@ -145,6 +162,9 @@ static std::string htmlFooter() {
 }
 
 bool RepCommand::validateParameters() {
+    if (!rejectUnknownParameters({"id", "path", "name", "path_file_ls"})) {
+        return false;
+    }
     if (parameters.find("id") == parameters.end()) {
         Logger::error("REP: falta parámetro obligatorio -id");
         return false;
