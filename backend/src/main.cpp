@@ -8,6 +8,13 @@
 #include "commands/MountedCommand.h"
 #include "commands/MkfsCommand.h"
 #include "commands/RepCommand.h"
+#include "commands/LoginCommand.h"
+#include "commands/LogoutCommand.h"
+#include "commands/MkgrpCommand.h"
+#include "commands/RmgrpCommand.h"
+#include "commands/MkusrCommand.h"
+#include "commands/RmusrCommand.h"
+#include "commands/ChgrpCommand.h"
 #include <iostream>
 #include <string>
 #include <algorithm>
@@ -130,32 +137,38 @@ void executeCommand(const std::string& cmd) {
         mkfs.execute();
         
     } else if (cmd == "login") {
-        Logger::info("Comando: LOGIN - Iniciar sesión");
-        Logger::warning("Comando aún no implementado");
-        
+        LoginCommand login;
+        login.setParameters(Parser::getParameters());
+        login.execute();
+
     } else if (cmd == "logout") {
-        Logger::info("Comando: LOGOUT - Cerrar sesión");
-        Logger::warning("Comando aún no implementado");
-        
+        LogoutCommand logout;
+        logout.execute();
+
     } else if (cmd == "mkgrp") {
-        Logger::info("Comando: MKGRP - Crear grupo");
-        Logger::warning("Comando aún no implementado");
-        
+        MkgrpCommand mkgrp;
+        mkgrp.setParameters(Parser::getParameters());
+        mkgrp.execute();
+
     } else if (cmd == "rmgrp") {
-        Logger::info("Comando: RMGRP - Eliminar grupo");
-        Logger::warning("Comando aún no implementado");
-        
+        RmgrpCommand rmgrp;
+        rmgrp.setParameters(Parser::getParameters());
+        rmgrp.execute();
+
     } else if (cmd == "mkusr") {
-        Logger::info("Comando: MKUSR - Crear usuario");
-        Logger::warning("Comando aún no implementado");
-        
+        MkusrCommand mkusr;
+        mkusr.setParameters(Parser::getParameters());
+        mkusr.execute();
+
     } else if (cmd == "rmusr") {
-        Logger::info("Comando: RMUSR - Eliminar usuario");
-        Logger::warning("Comando aún no implementado");
-        
+        RmusrCommand rmusr;
+        rmusr.setParameters(Parser::getParameters());
+        rmusr.execute();
+
     } else if (cmd == "chgrp") {
-        Logger::info("Comando: CHGRP - Cambiar grupo de usuario");
-        Logger::warning("Comando aún no implementado");
+        ChgrpCommand chgrp;
+        chgrp.setParameters(Parser::getParameters());
+        chgrp.execute();
         
     // Comandos de archivos y carpetas
     } else if (cmd == "mkfile") {
