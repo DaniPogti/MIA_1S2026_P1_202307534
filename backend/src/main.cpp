@@ -15,6 +15,7 @@
 #include "commands/MkusrCommand.h"
 #include "commands/RmusrCommand.h"
 #include "commands/ChgrpCommand.h"
+#include "commands/CatCommand.h"
 #include <iostream>
 #include <string>
 #include <algorithm>
@@ -180,8 +181,9 @@ void executeCommand(const std::string& cmd) {
         Logger::warning("Comando aún no implementado");
         
     } else if (cmd == "cat") {
-        Logger::info("Comando: CAT - Mostrar contenido de archivo");
-        Logger::warning("Comando aún no implementado");
+        CatCommand cat;
+        cat.setParameters(Parser::getParameters());
+        cat.execute();
         
     // Comandos de reportes
     } else if (cmd == "rep") {

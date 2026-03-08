@@ -51,6 +51,16 @@ public:
      * @return 
      */
     static int findPartitionStart(const std::string& diskPath, const std::string& partName);
+
+    /**
+     * Navega el árbol de directorios 
+     * @param diskPath  
+     * @param sb        SuperBloque 
+     * @param path      
+     * @return índice inodo
+     */
+    static int findInodeByPath(const std::string& diskPath, const SuperBlock& sb,
+                               const std::string& path);
 };
 
 #endif // EXT2HELPER_H

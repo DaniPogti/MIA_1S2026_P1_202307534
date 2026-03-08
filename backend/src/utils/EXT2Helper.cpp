@@ -2,8 +2,11 @@
 #include "utils/Logger.h"
 #include "structures/MBR.h"
 #include "structures/Block.h"
+#include "structures/Partition.h"
 #include <fstream>
 #include <cstring>
+#include <sstream>
+#include <vector>
 
 
 bool EXT2Helper::getSuperBlock(const std::string& diskPath, int partStart,
@@ -174,4 +177,61 @@ int EXT2Helper::findPartitionStart(const std::string& diskPath,
             return mbr.mbr_partitions[i].part_start;
     }
     return -1;
+}
+
+int EXT2Helper::findInodeByPath(const std::string& diskPath, const SuperBlock& sb,
+                                 const std::string& path) {
+    // Dividir path 
+    std::vector<std::string> parts;
+    std::stringstream ss(path);
+    std::string token;
+    while (std::getline(ss, token, '/')) {
+        if (!token.empty()) parts.push_back(token);
+    }
+
+    // Empezar en raíz 
+    int curInodeIdx = 0;
+
+    if (parts.empty()) return 0;  
+
+    std::ifstream disk(diskPath, std::ios::binary);
+    if (!disk.is_open()) return -1;
+
+    for (const auto& part : parts) {
+        Inode curInode;
+        if (!getInode(diskPath, sb, curInodeIdx, curInode)) return -1;
+
+        if (curInode.i_type != '0') {
+            // No es directorio  
+            return -1;
+        }
+
+        bool found = false;
+
+        // Recorrer bloques directos
+        for (int j = 0; j < 12 && !found; j++) {
+            int blockIdx = curInode.i_block[j];
+            if (blockIdx == -1) break;
+
+            int offset = sb.s_block_start + blockIdx * sb.s_block_s;
+            disk.seekg(offset, std::ios::beg);
+            FolderBlock fb;
+            disk.read(reinterpret_cast<char*>(&fb), sizeof(FolderBlock));
+            if (!disk) break;
+
+            for (int k = 0; k < 4 && !found; k++) {
+                if (fb.b_content[k].b_inodo == -1) continue;
+                char entryName[13] = {0};
+                strncpy(entryName, fb.b_content[k].b_name, 12);
+                if (std::string(entryName) == part) {
+                    curInodeIdx = fb.b_content[k].b_inodo;
+                    found = true;
+                }
+            }
+        }
+
+        if (!found) return -1;
+    }
+
+    return curInodeIdx;
 }
