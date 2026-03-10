@@ -5,6 +5,10 @@
 #include "structures/Partition.h"
 #include "structures/EBR.h"
 #include "structures/SuperBlock.h"
+#include "structures/Inode.h"
+#include "structures/Block.h"
+#include <map>
+#include <vector>
 
 #include <fstream>
 #include <sstream>
@@ -213,9 +217,13 @@ void RepCommand::execute() {
         repDISK(mp.path, outputPath);
     } else if (name == "sb") {
         repSB(mp.path, mp.name, outputPath);
+    } else if (name == "inode") {
+        repInode(mp.path, mp.name, outputPath);
+    } else if (name == "block") {
+        repBlock(mp.path, mp.name, outputPath);
     } else {
         Logger::warning("REP: reporte '" + name +
-                        "' aún no implementado. Disponibles: mbr, disk, sb");
+                        "' aún no implementado. Disponibles: mbr, disk, sb, inode, block");
     }
 }
 
@@ -552,4 +560,318 @@ void RepCommand::repSB(const std::string& diskPath,
     writeReport(html.str(), outputPath);
 }
 
+// repInode
+void RepCommand::repInode(const std::string& diskPath,
+                          const std::string& partName,
+                          const std::string& outputPath) {
+    std::ifstream disk(diskPath, std::ios::binary);
+    if (!disk.is_open()) {
+        Logger::error("REP INODE: no se puede abrir: " + diskPath);
+        return;
+    }
 
+    // Leer MBR localizar partición
+    MBR mbr;
+    disk.read(reinterpret_cast<char*>(&mbr), sizeof(MBR));
+    int partStart = -1;
+    for (int i = 0; i < 4; i++) {
+        char nb[17] = {0};
+        strncpy(nb, mbr.mbr_partitions[i].part_name, 16);
+        if (std::string(nb) == partName && mbr.mbr_partitions[i].part_start > 0) {
+            partStart = mbr.mbr_partitions[i].part_start;
+            break;
+        }
+    }
+    if (partStart == -1) {
+        Logger::error("REP INODE: particion '" + partName + "' no encontrada");
+        disk.close(); return;
+    }
+
+    // Leer SuperBlock
+    disk.seekg(partStart, std::ios::beg);
+    SuperBlock sb;
+    disk.read(reinterpret_cast<char*>(&sb), sizeof(SuperBlock));
+    if (sb.s_magic != 0xEF53) {
+        Logger::error("REP INODE: magic invalido, ejecuta mkfs primero");
+        disk.close(); return;
+    }
+
+    // Leer bitmap de inodos
+    disk.seekg(sb.s_bm_inode_start, std::ios::beg);
+    std::string bmInode(sb.s_inodes_count, '0');
+    disk.read(&bmInode[0], sb.s_inodes_count);
+
+    // Recolectar inodos 
+    std::vector<std::pair<int, Inode>> used;
+    for (int i = 0; i < sb.s_inodes_count; i++) {
+        if (i < (int)bmInode.size() && bmInode[i] == '1') {
+            disk.seekg(sb.s_inode_start + i * (int)sizeof(Inode), std::ios::beg);
+            Inode inode;
+            disk.read(reinterpret_cast<char*>(&inode), sizeof(Inode));
+            used.push_back({i, inode});
+        }
+    }
+    disk.close();
+
+    // CSS 
+    std::string css = R"(
+  .card-flow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0; }
+  .inode-card { border: 2px solid #888; min-width: 190px; background: #fff;
+                font-size: 12px; margin-bottom: 10px; }
+  .card-title { background: #bdbdbd; font-weight: bold; text-align: center;
+                padding: 4px 6px; border-bottom: 1px solid #999; font-size: 13px; }
+  .card-row   { display: flex; border-bottom: 1px solid #e0e0e0; }
+  .card-row:last-child { border-bottom: none; }
+  .card-field { padding: 3px 8px; font-weight: bold; min-width: 95px;
+                border-right: 1px solid #e0e0e0; background: #f5f5f5; }
+  .card-val   { padding: 3px 8px; }
+  .arrow-sep  { display: flex; align-items: center; font-size: 22px;
+                color: #555; padding: 0 6px; margin-bottom: 10px; }
+)";
+
+    std::ostringstream html;
+    html << htmlBase("Reporte Inodos - " + partName, css);
+    html << "<div class='mbr-title'>REPORTE DE INODOS</div>\n";
+
+    if (used.empty()) {
+        html << "<p style='padding:16px;color:#888;'>No hay inodos en uso.</p>\n";
+    } else {
+        html << "<div class='card-flow'>\n";
+        for (size_t k = 0; k < used.size(); k++) {
+            int idx       = used[k].first;
+            const Inode& in = used[k].second;
+            std::string typeStr = (in.i_type == '1') ? "Archivo" : "Carpeta";
+            char permBuf[4] = {0};
+            strncpy(permBuf, in.i_perm, 3);
+
+            html << "<div class='inode-card'>\n";
+            html << "<div class='card-title'>Inodo " << idx
+                 << " (" << typeStr << ")</div>\n";
+
+            auto row = [&](const std::string& f, const std::string& v) {
+                html << "<div class='card-row'>"
+                     << "<span class='card-field'>" << f << "</span>"
+                     << "<span class='card-val'>"   << v << "</span>"
+                     << "</div>\n";
+            };
+
+            row("i_uid",   std::to_string(in.i_uid));
+            row("i_gid",   std::to_string(in.i_gid));
+            row("i_size",  std::to_string(in.i_s));
+            row("i_atime", timeToString(in.i_atime));
+            row("i_ctime", timeToString(in.i_ctime));
+            row("i_mtime", timeToString(in.i_mtime));
+
+            for (int b = 0; b < 15; b++) {
+                if (in.i_block[b] == -1) continue;
+                std::string label;
+                if      (b < 12)  label = "i_block_" + std::to_string(b + 1);
+                else if (b == 12) label = "i_block_ind1";
+                else if (b == 13) label = "i_block_ind2";
+                else              label = "i_block_ind3";
+                row(label, std::to_string(in.i_block[b]));
+            }
+            row("i_type", std::string(1, in.i_type));
+            row("i_perm", std::string(permBuf));
+
+            html << "</div>\n"; // inode
+
+            if (k + 1 < used.size())
+                html << "<div class='arrow-sep'>&#8594;</div>\n";
+        }
+        html << "</div>\n"; 
+    }
+
+    html << htmlFooter();
+    writeReport(html.str(), outputPath);
+}
+
+// repBlock
+void RepCommand::repBlock(const std::string& diskPath,
+                          const std::string& partName,
+                          const std::string& outputPath) {
+    std::ifstream disk(diskPath, std::ios::binary);
+    if (!disk.is_open()) {
+        Logger::error("REP BLOCK: no se puede abrir: " + diskPath);
+        return;
+    }
+
+    // MBR partición
+    MBR mbr;
+    disk.read(reinterpret_cast<char*>(&mbr), sizeof(MBR));
+    int partStart = -1;
+    for (int i = 0; i < 4; i++) {
+        char nb[17] = {0};
+        strncpy(nb, mbr.mbr_partitions[i].part_name, 16);
+        if (std::string(nb) == partName && mbr.mbr_partitions[i].part_start > 0) {
+            partStart = mbr.mbr_partitions[i].part_start;
+            break;
+        }
+    }
+    if (partStart == -1) {
+        Logger::error("REP BLOCK: particion '" + partName + "' no encontrada");
+        disk.close(); return;
+    }
+
+    // SuperBlock
+    disk.seekg(partStart, std::ios::beg);
+    SuperBlock sb;
+    disk.read(reinterpret_cast<char*>(&sb), sizeof(SuperBlock));
+    if (sb.s_magic != 0xEF53) {
+        Logger::error("REP BLOCK: magic invalido, ejecuta mkfs primero");
+        disk.close(); return;
+    }
+
+    // Bitmap inodos 
+    // F FolderBlock A FileBlock P PointerBlock
+    disk.seekg(sb.s_bm_inode_start, std::ios::beg);
+    std::string bmInode(sb.s_inodes_count, '0');
+    disk.read(&bmInode[0], sb.s_inodes_count);
+
+    std::map<int, char> blockType; // blockIdx
+
+    for (int i = 0; i < sb.s_inodes_count; i++) {
+        if (i >= (int)bmInode.size() || bmInode[i] != '1') continue;
+        disk.seekg(sb.s_inode_start + i * (int)sizeof(Inode), std::ios::beg);
+        Inode inode;
+        disk.read(reinterpret_cast<char*>(&inode), sizeof(Inode));
+
+        char directType = (inode.i_type == '0') ? 'F' : 'A';
+
+        // Bloques directos
+        for (int b = 0; b < 12; b++) {
+            if (inode.i_block[b] != -1)
+                blockType[inode.i_block[b]] = directType;
+        }
+        // Bloques indirectos y lo que apuntan
+        for (int b = 12; b < 15; b++) {
+            if (inode.i_block[b] == -1) continue;
+            blockType[inode.i_block[b]] = 'P';
+            // Leer el bloque de apuntadores 
+            long long pOff = (long long)sb.s_block_start
+                           + (long long)inode.i_block[b] * (long long)sizeof(FolderBlock);
+            disk.seekg(pOff, std::ios::beg);
+            PointerBlock pb;
+            disk.read(reinterpret_cast<char*>(&pb), sizeof(PointerBlock));
+            for (int p = 0; p < 16; p++) {
+                if (pb.b_pointers[p] != -1)
+                    blockType[pb.b_pointers[p]] = directType;
+            }
+        }
+    }
+
+    // Bitmap de bloques
+    disk.seekg(sb.s_bm_block_start, std::ios::beg);
+    std::string bmBlock(sb.s_blocks_count, '0');
+    disk.read(&bmBlock[0], sb.s_blocks_count);
+
+    std::vector<int> usedBlocks;
+    for (int i = 0; i < sb.s_blocks_count; i++) {
+        if (i < (int)bmBlock.size() && bmBlock[i] == '1')
+            usedBlocks.push_back(i);
+    }
+
+    std::string css = R"(
+  .card-flow  { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0; }
+  .block-card { border: 2px solid #888; min-width: 200px; background: #fff;
+                font-size: 12px; margin-bottom: 10px; }
+  .card-title { background: #bdbdbd; font-weight: bold; text-align: center;
+                padding: 4px 6px; border-bottom: 1px solid #999; font-size: 13px; }
+  .card-row   { display: flex; border-bottom: 1px solid #e0e0e0; }
+  .card-row:last-child { border-bottom: none; }
+  .card-field { padding: 3px 8px; font-weight: bold; min-width: 80px;
+                border-right: 1px solid #e0e0e0; background: #f5f5f5; }
+  .card-val   { padding: 3px 8px; word-break: break-all; max-width: 220px; }
+  .arrow-sep  { display: flex; align-items: center; font-size: 22px;
+                color: #555; padding: 0 6px; margin-bottom: 10px; }
+)";
+
+    std::ostringstream html;
+    html << htmlBase("Reporte Bloques - " + partName, css);
+    html << "<div class='mbr-title'>REPORTE DE BLOQUES</div>\n";
+
+    if (usedBlocks.empty()) {
+        html << "<p style='padding:16px;color:#888;'>No hay bloques en uso.</p>\n";
+    } else {
+        html << "<div class='card-flow'>\n";
+
+        for (size_t k = 0; k < usedBlocks.size(); k++) {
+            int bIdx = usedBlocks[k];
+            char bType = blockType.count(bIdx) ? blockType[bIdx] : 'A';
+            long long offset = (long long)sb.s_block_start
+                             + (long long)bIdx * (long long)sizeof(FolderBlock);
+            disk.seekg(offset, std::ios::beg);
+
+            if (bType == 'F') {
+                //Bloque Carpeta 
+                FolderBlock fb;
+                disk.read(reinterpret_cast<char*>(&fb), sizeof(FolderBlock));
+
+                html << "<div class='block-card'>\n";
+                html << "<div class='card-title'>Bloque Carpeta " << bIdx << "</div>\n";
+                html << "<div class='card-row'>"
+                     << "<span class='card-field'>b_name</span>"
+                     << "<span class='card-val'><b>b_inodo</b></span>"
+                     << "</div>\n";
+                for (int e = 0; e < 4; e++) {
+                    char nm[13] = {0};
+                    strncpy(nm, fb.b_content[e].b_name, 12);
+                    html << "<div class='card-row'>"
+                         << "<span class='card-field'>" << nm << "</span>"
+                         << "<span class='card-val'>" << fb.b_content[e].b_inodo << "</span>"
+                         << "</div>\n";
+                }
+                html << "</div>\n";
+
+            } else if (bType == 'P') {
+                // Bloque Apuntadores 
+                PointerBlock pb;
+                disk.read(reinterpret_cast<char*>(&pb), sizeof(PointerBlock));
+
+                std::ostringstream ptrs;
+                for (int p = 0; p < 16; p++) {
+                    ptrs << pb.b_pointers[p];
+                    if (p < 15) ptrs << ", ";
+                }
+                html << "<div class='block-card'>\n";
+                html << "<div class='card-title'>Bloque Apuntadores " << bIdx << "</div>\n";
+                html << "<div class='card-row'>"
+                     << "<span class='card-val' style='padding:4px 8px'>"
+                     << ptrs.str() << "</span></div>\n";
+                html << "</div>\n";
+
+            } else {
+                // Bloque Archivo
+                FileBlock fb;
+                disk.read(reinterpret_cast<char*>(&fb), sizeof(FileBlock));
+
+                char raw[65] = {0};
+                memcpy(raw, fb.b_content, 64);
+                std::string escaped;
+                for (int c = 0; c < 64 && raw[c] != '\0'; c++) {
+                    char ch = raw[c];
+                    if      (ch == '<')  escaped += "&lt;";
+                    else if (ch == '>')  escaped += "&gt;";
+                    else if (ch == '&')  escaped += "&amp;";
+                    else if (ch == '\n') escaped += "\\n";
+                    else if (ch >= 32 && ch < 127) escaped += ch;
+                }
+                html << "<div class='block-card'>\n";
+                html << "<div class='card-title'>Bloque Archivo " << bIdx << "</div>\n";
+                html << "<div class='card-row'>"
+                     << "<span class='card-val' style='padding:4px 8px;word-break:break-all'>"
+                     << escaped << "</span></div>\n";
+                html << "</div>\n";
+            }
+
+            if (k + 1 < usedBlocks.size())
+                html << "<div class='arrow-sep'>&#8594;</div>\n";
+        }
+
+        html << "</div>\n"; 
+    }
+
+    disk.close();
+    html << htmlFooter();
+    writeReport(html.str(), outputPath);
+}

@@ -26,6 +26,14 @@ private:
     void repSB(const std::string& diskPath, const std::string& partName,
                const std::string& outputPath);
 
+    // Tabla de inodos 
+    void repInode(const std::string& diskPath, const std::string& partName,
+                  const std::string& outputPath);
+
+    // Tabla de bloques carpeta archivo apuntadores
+    void repBlock(const std::string& diskPath, const std::string& partName,
+                  const std::string& outputPath);
+
     // Escribe el HTML 
     bool writeReport(const std::string& htmlContent, const std::string& outputPath);
 
