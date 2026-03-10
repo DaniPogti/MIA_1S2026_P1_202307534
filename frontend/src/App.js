@@ -22,7 +22,7 @@ function App() {
       const reader = new FileReader();
       reader.onload = (event) => {
         setCommands(event.target.result);
-        addOutput(`✓ Archivo cargado: ${file.name}`, 'success');
+        addOutput(`Archivo cargado: ${file.name}`, 'success');
       };
       reader.readAsText(file);
     }

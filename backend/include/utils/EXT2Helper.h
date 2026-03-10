@@ -61,6 +61,36 @@ public:
      */
     static int findInodeByPath(const std::string& diskPath, const SuperBlock& sb,
                                const std::string& path);
+
+    /** Actualiza el SuperBloque*/
+    static bool writeSuperBlock(const std::string& diskPath, int partStart, const SuperBlock& sb);
+
+    /** Encuentra inodo libre lo marca y actualiza SuperBloque*/
+    static int allocateInode(const std::string& diskPath, int partStart);
+
+    /** Encuentra bloque libre */
+    static int allocateBlock(const std::string& diskPath, int partStart);
+
+    /** Agrega entrada en directorio dirInodeIdx */
+    static bool addDirEntry(const std::string& diskPath, int partStart,
+                            int dirInodeIdx, const std::string& name, int childInodeIdx);
+
+    /** Crea directorio*/
+    static int createDir(const std::string& diskPath, int partStart,
+                         int parentInodeIdx, const std::string& name,
+                         int uid, int gid);
+
+    /** Crea archivo bajo parentInodeIdx*/
+    static int createFile(const std::string& diskPath, int partStart,
+                          int parentInodeIdx, const std::string& name,
+                          const std::string& content, int uid, int gid);
+
+    /**
+     * @return inodo del último directorio
+     */
+    static int ensureDirPath(const std::string& diskPath, int partStart,
+                             const std::string& path, int uid, int gid,
+                             bool createMissing);
 };
 
 #endif // EXT2HELPER_H

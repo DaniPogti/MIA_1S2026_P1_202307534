@@ -16,6 +16,8 @@
 #include "commands/RmusrCommand.h"
 #include "commands/ChgrpCommand.h"
 #include "commands/CatCommand.h"
+#include "commands/MkdirCommand.h"
+#include "commands/MkfileCommand.h"
 #include <iostream>
 #include <string>
 #include <algorithm>
@@ -173,12 +175,14 @@ void executeCommand(const std::string& cmd) {
         
     // Comandos de archivos y carpetas
     } else if (cmd == "mkfile") {
-        Logger::info("Comando: MKFILE - Crear archivo");
-        Logger::warning("Comando aún no implementado");
+        MkfileCommand mkfile;
+        mkfile.setParameters(Parser::getParameters());
+        mkfile.execute();
         
     } else if (cmd == "mkdir") {
-        Logger::info("Comando: MKDIR - Crear carpeta");
-        Logger::warning("Comando aún no implementado");
+        MkdirCommand mkdir_cmd;
+        mkdir_cmd.setParameters(Parser::getParameters());
+        mkdir_cmd.execute();
         
     } else if (cmd == "cat") {
         CatCommand cat;
