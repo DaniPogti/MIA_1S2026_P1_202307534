@@ -34,6 +34,14 @@ private:
     void repBlock(const std::string& diskPath, const std::string& partName,
                   const std::string& outputPath);
 
+    // Bitmap de inodos 
+    void repBmInode(const std::string& diskPath, const std::string& partName,
+                    const std::string& outputPath);
+
+    // Bitmap de bloques 
+    void repBmBlock(const std::string& diskPath, const std::string& partName,
+                    const std::string& outputPath);
+
     // Escribe el HTML 
     bool writeReport(const std::string& htmlContent, const std::string& outputPath);
 

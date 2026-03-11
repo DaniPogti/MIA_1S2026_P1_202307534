@@ -221,9 +221,13 @@ void RepCommand::execute() {
         repInode(mp.path, mp.name, outputPath);
     } else if (name == "block") {
         repBlock(mp.path, mp.name, outputPath);
+    } else if (name == "bm_inode") {
+        repBmInode(mp.path, mp.name, outputPath);
+    } else if (name == "bm_block") {
+        repBmBlock(mp.path, mp.name, outputPath);
     } else {
         Logger::warning("REP: reporte '" + name +
-                        "' aún no implementado. Disponibles: mbr, disk, sb, inode, block");
+                        "' aún no implementado. Disponibles: mbr, disk, sb, inode, block, bm_inode, bm_block");
     }
 }
 
@@ -872,6 +876,159 @@ void RepCommand::repBlock(const std::string& diskPath,
     }
 
     disk.close();
+    html << htmlFooter();
+    writeReport(html.str(), outputPath);
+}
+
+// repBmInode
+void RepCommand::repBmInode(const std::string& diskPath,
+                             const std::string& partName,
+                             const std::string& outputPath) {
+    std::ifstream disk(diskPath, std::ios::binary);
+    if (!disk.is_open()) {
+        Logger::error("REP BM_INODE: no se puede abrir: " + diskPath);
+        return;
+    }
+
+    MBR mbr;
+    disk.read(reinterpret_cast<char*>(&mbr), sizeof(MBR));
+    int partStart = -1;
+    for (int i = 0; i < 4; i++) {
+        char nb[17] = {0};
+        strncpy(nb, mbr.mbr_partitions[i].part_name, 16);
+        if (std::string(nb) == partName && mbr.mbr_partitions[i].part_start > 0) {
+            partStart = mbr.mbr_partitions[i].part_start;
+            break;
+        }
+    }
+    if (partStart == -1) {
+        Logger::error("REP BM_INODE: particion '" + partName + "' no encontrada");
+        disk.close(); return;
+    }
+
+    disk.seekg(partStart, std::ios::beg);
+    SuperBlock sb;
+    disk.read(reinterpret_cast<char*>(&sb), sizeof(SuperBlock));
+    if (sb.s_magic != 0xEF53) {
+        Logger::error("REP BM_INODE: magic invalido, ejecuta mkfs primero");
+        disk.close(); return;
+    }
+
+    disk.seekg(sb.s_bm_inode_start, std::ios::beg);
+    std::string bm(sb.s_inodes_count, '0');
+    disk.read(&bm[0], sb.s_inodes_count);
+    disk.close();
+
+    //HTML
+    std::string css = R"(
+  .bm-title { background: #37474f; color: #fff; text-align: center;
+              font-size: 15px; font-weight: bold; padding: 8px; margin-bottom: 8px; }
+  .bm-wrap  { background: #263238; color: #a5d6a7; font-family: monospace;
+              font-size: 14px; padding: 16px; border-radius: 4px;
+              line-height: 1.8; letter-spacing: 2px; white-space: pre; }
+  .bm-used  { color: #ef9a9a; font-weight: bold; }
+  .bm-info  { font-size: 12px; color: #777; margin-top: 8px; }
+)";
+
+    std::ostringstream html;
+    html << htmlBase("Reporte BM_INODE - " + partName, css);
+    html << "<div class='bm-title'>BITMAP DE INODOS</div>\n";
+    html << "<div class='bm-wrap'>";
+
+    int cols = 20;
+    for (int i = 0; i < (int)bm.size(); i++) {
+        if (i > 0 && i % cols == 0) html << "\n";
+        if (bm[i] == '1')
+            html << "<span class='bm-used'>1</span>";
+        else
+            html << "0";
+    }
+    html << "</div>\n";
+
+    int usados = 0;
+    for (char c : bm) if (c == '1') usados++;
+    html << "<p class='bm-info'>Total: " << sb.s_inodes_count
+         << " &nbsp;|&nbsp; Usados: " << usados
+         << " &nbsp;|&nbsp; Libres: " << (sb.s_inodes_count - usados)
+         << " &nbsp;|&nbsp; <span style='color:#ef9a9a'>&#9632;</span> = usado"
+         << " &nbsp; 0 = libre</p>\n";
+
+    html << htmlFooter();
+    writeReport(html.str(), outputPath);
+}
+
+// repBmBlock
+void RepCommand::repBmBlock(const std::string& diskPath,
+                             const std::string& partName,
+                             const std::string& outputPath) {
+    std::ifstream disk(diskPath, std::ios::binary);
+    if (!disk.is_open()) {
+        Logger::error("REP BM_BLOCK: no se puede abrir: " + diskPath);
+        return;
+    }
+
+    MBR mbr;
+    disk.read(reinterpret_cast<char*>(&mbr), sizeof(MBR));
+    int partStart = -1;
+    for (int i = 0; i < 4; i++) {
+        char nb[17] = {0};
+        strncpy(nb, mbr.mbr_partitions[i].part_name, 16);
+        if (std::string(nb) == partName && mbr.mbr_partitions[i].part_start > 0) {
+            partStart = mbr.mbr_partitions[i].part_start;
+            break;
+        }
+    }
+    if (partStart == -1) {
+        Logger::error("REP BM_BLOCK: particion '" + partName + "' no encontrada");
+        disk.close(); return;
+    }
+
+    disk.seekg(partStart, std::ios::beg);
+    SuperBlock sb;
+    disk.read(reinterpret_cast<char*>(&sb), sizeof(SuperBlock));
+    if (sb.s_magic != 0xEF53) {
+        Logger::error("REP BM_BLOCK: magic invalido, ejecuta mkfs primero");
+        disk.close(); return;
+    }
+
+    disk.seekg(sb.s_bm_block_start, std::ios::beg);
+    std::string bm(sb.s_blocks_count, '0');
+    disk.read(&bm[0], sb.s_blocks_count);
+    disk.close();
+
+    std::string css = R"(
+  .bm-title { background: #37474f; color: #fff; text-align: center;
+              font-size: 15px; font-weight: bold; padding: 8px; margin-bottom: 8px; }
+  .bm-wrap  { background: #263238; color: #80cbc4; font-family: monospace;
+              font-size: 14px; padding: 16px; border-radius: 4px;
+              line-height: 1.8; letter-spacing: 2px; white-space: pre; }
+  .bm-used  { color: #ef9a9a; font-weight: bold; }
+  .bm-info  { font-size: 12px; color: #777; margin-top: 8px; }
+)";
+
+    std::ostringstream html;
+    html << htmlBase("Reporte BM_BLOCK - " + partName, css);
+    html << "<div class='bm-title'>BITMAP DE BLOQUES</div>\n";
+    html << "<div class='bm-wrap'>";
+
+    int cols = 20;
+    for (int i = 0; i < (int)bm.size(); i++) {
+        if (i > 0 && i % cols == 0) html << "\n";
+        if (bm[i] == '1')
+            html << "<span class='bm-used'>1</span>";
+        else
+            html << "0";
+    }
+    html << "</div>\n";
+
+    int usados = 0;
+    for (char c : bm) if (c == '1') usados++;
+    html << "<p class='bm-info'>Total: " << sb.s_blocks_count
+         << " &nbsp;|&nbsp; Usados: " << usados
+         << " &nbsp;|&nbsp; Libres: " << (sb.s_blocks_count - usados)
+         << " &nbsp;|&nbsp; <span style='color:#ef9a9a'>&#9632;</span> = usado"
+         << " &nbsp; 0 = libre</p>\n";
+
     html << htmlFooter();
     writeReport(html.str(), outputPath);
 }
