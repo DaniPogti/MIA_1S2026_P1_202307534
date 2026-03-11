@@ -11,6 +11,8 @@
 #include "structures/Block.h"
 #include <map>
 #include <vector>
+#include <set>
+#include <functional>
 
 #include <fstream>
 #include <sstream>
@@ -227,6 +229,8 @@ void RepCommand::execute() {
         repBmInode(mp.path, mp.name, outputPath);
     } else if (name == "bm_block") {
         repBmBlock(mp.path, mp.name, outputPath);
+    } else if (name == "tree") {
+        repTree(mp.path, mp.name, outputPath);
     } else if (name == "ls") {
         std::string pfls = parameters.count("path_file_ls") ? parameters["path_file_ls"] : "/";
         repLs(mp.path, mp.name, outputPath, pfls);
@@ -1243,6 +1247,275 @@ void RepCommand::repFile(const std::string& diskPath, const std::string& partNam
          << " &nbsp;|&nbsp; Tama&ntilde;o: " << fileInode.i_s << " bytes"
          << " &nbsp;|&nbsp; Modificado: " << timeToString(fileInode.i_mtime)
          << " &nbsp;|&nbsp; Creado: " << timeToString(fileInode.i_ctime) << "</p>\n";
+    html << htmlFooter();
+    writeReport(html.str(), outputPath);
+}
+
+// repTree  árbol 
+void RepCommand::repTree(const std::string& diskPath, const std::string& partName,
+                         const std::string& outputPath) {
+    int partStart = EXT2Helper::findPartitionStart(diskPath, partName);
+    if (partStart < 0) {
+        Logger::error("REP TREE: no se encontro la particion '" + partName + "'");
+        return;
+    }
+    SuperBlock sb;
+    if (!EXT2Helper::getSuperBlock(diskPath, partStart, sb)) {
+        Logger::error("REP TREE: no se pudo leer el SuperBloque");
+        return;
+    }
+    std::ifstream disk(diskPath, std::ios::binary);
+    if (!disk.is_open()) {
+        Logger::error("REP TREE: no se puede abrir el disco");
+        return;
+    }
+
+    std::set<int> visited;
+
+    auto escHtml = [](const std::string& s) -> std::string {
+        std::string r;
+        for (char c : s) {
+            if      (c == '<') r += "&lt;";
+            else if (c == '>') r += "&gt;";
+            else if (c == '&') r += "&amp;";
+            else if (c == '"') r += "&quot;";
+            else if (c == '\n') r += "\\n";
+            else                r += c;
+        }
+        return r;
+    };
+
+    std::function<void(int,int,const std::string&,std::ostringstream&)>      renderFolderBlock;
+    std::function<void(int,int,std::ostringstream&)>                         renderFileBlock;
+    std::function<void(int,int,bool,const std::string&,std::ostringstream&)> renderPointerBlock;
+    std::function<void(int,const std::string&,std::ostringstream&)>          buildNode;
+
+    // bloques carpetas
+    renderFolderBlock = [&](int blockIdx, int apIdx,
+                            const std::string& currentPath,
+                            std::ostringstream& out) {
+        long off = (long)sb.s_block_start + (long)blockIdx * sb.s_block_s;
+        disk.seekg(off, std::ios::beg);
+        FolderBlock fb;
+        disk.read(reinterpret_cast<char*>(&fb), sizeof(FolderBlock));
+        if (!disk) { disk.clear(); return; }
+
+        out << "<div class='hrow'>\n<div class='hcell'>\n";
+        out << "<table class='tbl folder-tbl'>\n";
+        out << "<tr><th colspan='2' class='th-folder'>"
+            << "Bloque Carpeta #" << blockIdx
+            << "<span class='ap-ref'>&nbsp;&larr;&nbsp;ap[" << apIdx << "]</span>"
+            << "</th></tr>\n";
+        out << "<tr><th class='th-sub'>b_name</th><th class='th-sub'>b_inodo</th></tr>\n";
+        for (int ci = 0; ci < 4; ci++) {
+            std::string en(fb.b_content[ci].b_name,
+                           strnlen(fb.b_content[ci].b_name, 12));
+            int ino = fb.b_content[ci].b_inodo;
+            if (ino >= 0)
+                out << "<tr><td class='entry-valid'>" << escHtml(en.empty() ? "-" : en)
+                    << "</td><td class='ap-valid'>" << ino << " &rarr;</td></tr>\n";
+            else
+                out << "<tr><td>" << escHtml(en.empty() ? "-" : en)
+                    << "</td><td class='ap-null'>-1</td></tr>\n";
+        }
+        out << "</table>\n</div>\n";
+
+        bool hasKids = false;
+        for (int ci = 0; ci < 4; ci++) {
+            int cino = fb.b_content[ci].b_inodo;
+            if (cino < 0) continue;
+            std::string en(fb.b_content[ci].b_name,
+                           strnlen(fb.b_content[ci].b_name, 12));
+            if (en == "." || en == "..") continue;
+            if (!hasKids) { out << "<div class='hchildren'>\n"; hasKids = true; }
+            Inode ci_node;
+            std::string childPath;
+            if (EXT2Helper::getInode(diskPath, sb, cino, ci_node))
+                childPath = currentPath + en + (ci_node.i_type == '0' ? "/" : "");
+            else
+                childPath = currentPath + en;
+            buildNode(cino, childPath, out);
+        }
+        if (hasKids) out << "</div>\n";
+        out << "</div>\n";
+    };
+
+    // bloque archivo
+    renderFileBlock = [&](int blockIdx, int apIdx, std::ostringstream& out) {
+        long off = (long)sb.s_block_start + (long)blockIdx * sb.s_block_s;
+        disk.seekg(off, std::ios::beg);
+        FileBlock fileb;
+        disk.read(reinterpret_cast<char*>(&fileb), sizeof(FileBlock));
+        if (!disk) { disk.clear(); return; }
+        int len = (int)strnlen(fileb.b_content, 64);
+        std::string content(fileb.b_content, len);
+
+        out << "<div class='hrow'>\n<div class='hcell'>\n";
+        out << "<table class='tbl file-tbl'>\n";
+        out << "<tr><th class='th-file'>"
+            << "Bloque Archivo #" << blockIdx
+            << "<span class='ap-ref'>&nbsp;&larr;&nbsp;ap[" << apIdx << "]</span>"
+            << "</th></tr>\n";
+        out << "<tr><th class='th-sub'>b_content</th></tr>\n";
+        out << "<tr><td class='file-cnt'>" << escHtml(content) << "</td></tr>\n";
+        out << "</table>\n</div>\n</div>\n";
+    };
+
+    // Apuntador Bloque
+    renderPointerBlock = [&](int blockIdx, int apIdx,
+                              bool isDir, const std::string& currentPath,
+                              std::ostringstream& out) {
+        long off = (long)sb.s_block_start + (long)blockIdx * sb.s_block_s;
+        disk.seekg(off, std::ios::beg);
+        PointerBlock pb;
+        disk.read(reinterpret_cast<char*>(&pb), sizeof(PointerBlock));
+        if (!disk) { disk.clear(); return; }
+
+        out << "<div class='hrow'>\n<div class='hcell'>\n";
+        out << "<table class='tbl ptr-tbl'>\n";
+        out << "<tr><th colspan='2' class='th-ptr'>"
+            << "Bloque Apuntadores #" << blockIdx
+            << "<span class='ap-ref'>&nbsp;&larr;&nbsp;ap[" << apIdx << "]</span>"
+            << "</th></tr>\n";
+        out << "<tr><th class='th-sub'>indice</th><th class='th-sub'>bloque</th></tr>\n";
+        for (int pi = 0; pi < 16; pi++) {
+            if (pb.b_pointers[pi] >= 0)
+                out << "<tr><td class='field'>ap[" << pi << "]</td>"
+                    << "<td class='ap-valid'>" << pb.b_pointers[pi] << " &rarr;</td></tr>\n";
+            else
+                out << "<tr><td class='field'>ap[" << pi << "]</td>"
+                    << "<td class='ap-null'>-1</td></tr>\n";
+        }
+        out << "</table>\n</div>\n";
+
+        bool hasKids = false;
+        for (int pi = 0; pi < 16; pi++) {
+            if (pb.b_pointers[pi] < 0) continue;
+            if (!hasKids) { out << "<div class='hchildren'>\n"; hasKids = true; }
+            if (isDir)
+                renderFolderBlock(pb.b_pointers[pi], pi, currentPath, out);
+            else
+                renderFileBlock(pb.b_pointers[pi], pi, out);
+        }
+        if (hasKids) out << "</div>\n";
+        out << "</div>\n";
+    };
+
+    // Inode node
+    buildNode = [&](int inodeIdx, const std::string& currentPath,
+                    std::ostringstream& out) {
+        if (inodeIdx < 0 || visited.count(inodeIdx)) return;
+        visited.insert(inodeIdx);
+
+        Inode inode;
+        if (!EXT2Helper::getInode(diskPath, sb, inodeIdx, inode)) return;
+
+        bool isDir = (inode.i_type == '0');
+        std::string typeStr = isDir ? "0 (carpeta)" : "1 (archivo)";
+        std::string permStr(inode.i_perm, 3);
+
+        out << "<div class='hrow'>\n<div class='hcell'>\n";
+        out << "<table class='tbl inode-tbl'>\n";
+        out << "<tr><th colspan='2' class='th-inode'>Inodo #" << inodeIdx << "</th></tr>\n";
+        out << "<tr><td colspan='2' class='inode-path'>"
+            << escHtml(currentPath) << "</td></tr>\n";
+        out << "<tr><td class='field'>i_uid</td><td>"  << inode.i_uid << "</td></tr>\n";
+        out << "<tr><td class='field'>i_gid</td><td>"  << inode.i_gid << "</td></tr>\n";
+        out << "<tr><td class='field'>i_s</td><td>"    << inode.i_s   << " bytes</td></tr>\n";
+        out << "<tr><td class='field'>i_atime</td><td>" << timeToString(inode.i_atime) << "</td></tr>\n";
+        out << "<tr><td class='field'>i_ctime</td><td>" << timeToString(inode.i_ctime) << "</td></tr>\n";
+        out << "<tr><td class='field'>i_mtime</td><td>" << timeToString(inode.i_mtime) << "</td></tr>\n";
+        out << "<tr><td class='field'>i_type</td><td>" << typeStr  << "</td></tr>\n";
+        out << "<tr><td class='field'>i_perm</td><td>" << permStr  << "</td></tr>\n";
+        for (int bi = 0; bi < 15; bi++) {
+            if (inode.i_block[bi] >= 0)
+                out << "<tr><td class='field'>ap[" << bi << "]</td>"
+                    << "<td class='ap-valid'>" << inode.i_block[bi] << " &rarr;</td></tr>\n";
+            else
+                out << "<tr><td class='field'>ap[" << bi << "]</td>"
+                    << "<td class='ap-null'>-1</td></tr>\n";
+        }
+        out << "</table>\n</div>\n";
+
+        bool hasBlks = false;
+        for (int bi = 0; bi < 15; bi++) {
+            if (inode.i_block[bi] < 0) continue;
+            if (!hasBlks) { out << "<div class='hchildren'>\n"; hasBlks = true; }
+            if (bi < 12) {
+                if (isDir)
+                    renderFolderBlock(inode.i_block[bi], bi, currentPath, out);
+                else
+                    renderFileBlock(inode.i_block[bi], bi, out);
+            } else {
+                renderPointerBlock(inode.i_block[bi], bi, isDir, currentPath, out);
+            }
+        }
+        if (hasBlks) out << "</div>\n";
+        out << "</div>\n";
+    };
+
+    std::ostringstream body;
+    buildNode(0, "/", body);
+    disk.close();
+
+    std::string css = R"(
+  body { display: block; padding: 16px; }
+  .report-wrap { max-width: none; width: auto; overflow-x: auto; }
+  .tree-title { background: #4a148c; color: #fff; text-align: center;
+                font-size: 15px; font-weight: bold; padding: 10px;
+                margin-bottom: 16px; letter-spacing: 1px; }
+  /* Horizontal layout */
+  .hrow { display: flex; flex-direction: row; align-items: flex-start; gap: 0; margin: 4px 0; }
+  .hcell { flex: 0 0 auto; }
+  .hchildren { display: flex; flex-direction: column; gap: 8px;
+               padding-left: 14px; margin-left: 6px;
+               border-left: 2px solid #9c27b0; }
+  /* Shared table */
+  .tbl { border-collapse: collapse; font-size: 11px; min-width: 160px;
+         box-shadow: 1px 2px 5px rgba(0,0,0,0.18); }
+  .tbl td, .tbl th { border: 1px solid #bbb; padding: 2px 8px; }
+  .field   { font-weight: bold; white-space: nowrap; }
+  .th-sub  { font-size: 10px; font-weight: bold; color: #444; }
+  /* Arrow cells */
+  .ap-valid { background: #fff9c4 !important; color: #e65100; font-weight: bold; white-space: nowrap; }
+  .ap-null  { color: #ccc; font-style: italic; }
+  .ap-ref   { font-size: 9px; font-weight: normal; opacity: 0.8;
+              background: rgba(255,255,255,0.25); border-radius: 2px; padding: 0 3px; }
+  .entry-valid { font-weight: bold; }
+  /* Inode purple */
+  .th-inode { background: #6a1b9a; color: #fff; text-align: center;
+              font-weight: bold; font-size: 12px; padding: 4px; }
+  .inode-tbl td         { background: #f3e5f5; }
+  .inode-tbl td.field   { background: #e1bee7; }
+  .inode-tbl .th-sub    { background: #ce93d8; }
+  .inode-path { background: #ede7f6 !important; font-size: 10px;
+                font-style: italic; text-align: center;
+                color: #4a148c; padding: 2px 4px !important; }
+  /* Folder orange */
+  .th-folder { background: #e65100; color: #fff; text-align: center;
+               font-weight: bold; font-size: 12px; padding: 4px; }
+  .folder-tbl td        { background: #fff3e0; }
+  .folder-tbl .th-sub   { background: #ffe0b2; }
+  /* File green */
+  .th-file { background: #2e7d32; color: #fff; text-align: center;
+             font-weight: bold; font-size: 12px; padding: 4px; }
+  .file-tbl td          { background: #e8f5e9; }
+  .file-tbl .th-sub     { background: #c8e6c9; }
+  .file-cnt { font-family: monospace; white-space: pre-wrap;
+              word-break: break-all; max-width: 200px; }
+  /* Pointer blue */
+  .th-ptr { background: #1565c0; color: #fff; text-align: center;
+            font-weight: bold; font-size: 12px; padding: 4px; }
+  .ptr-tbl td           { background: #e3f2fd; }
+  .ptr-tbl td.field     { background: #bbdefb; }
+  .ptr-tbl .th-sub      { background: #90caf9; }
+)";
+
+    std::ostringstream html;
+    html << htmlBase("Reporte TREE - " + partName, css);
+    html << "<div class='tree-title'>ARBOL DEL SISTEMA EXT2 &mdash; "
+         << partName << "</div>\n";
+    html << "<div style='overflow-x:auto;'>\n" << body.str() << "</div>\n";
     html << htmlFooter();
     writeReport(html.str(), outputPath);
 }

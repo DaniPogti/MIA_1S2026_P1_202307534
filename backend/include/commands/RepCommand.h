@@ -42,6 +42,10 @@ private:
     void repBmBlock(const std::string& diskPath, const std::string& partName,
                     const std::string& outputPath);
 
+    // Árbol completo EXT2
+    void repTree(const std::string& diskPath, const std::string& partName,
+                 const std::string& outputPath);
+
     // Listado de directorio
     void repLs(const std::string& diskPath, const std::string& partName,
                const std::string& outputPath, const std::string& pathFileLs);

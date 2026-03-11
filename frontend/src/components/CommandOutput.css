@@ -3,7 +3,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: #1e1e1e;
+  background: #1a0505;
 }
 
 .output-content {
@@ -21,16 +21,16 @@
 }
 
 .output-content::-webkit-scrollbar-track {
-  background: #2d2d2d;
+  background: #2e0a0a;
 }
 
 .output-content::-webkit-scrollbar-thumb {
-  background: #555;
+  background: #7a2020;
   border-radius: 4px;
 }
 
 .output-content::-webkit-scrollbar-thumb:hover {
-  background: #777;
+  background: #a33030;
 }
 
 /* Empty state */

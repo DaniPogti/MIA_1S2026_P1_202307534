@@ -2,6 +2,7 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background-color: #f0f0f0;
 }
 
 /* Header */
@@ -69,13 +70,21 @@
 }
 
 .panel-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #1b4d35 0%, #2e7d52 100%);
   color: white;
   padding: 1rem 1.5rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
   border-bottom: 3px solid rgba(255, 255, 255, 0.2);
+}
+
+.input-panel .panel-header {
+  background: linear-gradient(135deg, #1b4d35 0%, #2e7d52 100%);
+}
+
+.output-panel .panel-header {
+  background: linear-gradient(135deg, #7b1111 0%, #a93226 100%);
 }
 
 .panel-header h2 {
@@ -104,8 +113,8 @@
 /* Execute Section */
 .execute-section {
   padding: 1rem 1.5rem;
-  background: #f8f9fa;
-  border-top: 1px solid #e0e0e0;
+  background: #e6f0eb;
+  border-top: 1px solid #c8ddd0;
 }
 
 .btn-execute {
@@ -143,22 +152,22 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #1b4d35 0%, #2e7d52 100%);
   color: white;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #5568d3 0%, #65408b 100%);
+  background: linear-gradient(135deg, #153d2a 0%, #256645 100%);
 }
 
 .btn-secondary {
-  background: white;
-  color: #667eea;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
   border: 1px solid rgba(255, 255, 255, 0.5);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.3);
 }
 
 /* Footer */

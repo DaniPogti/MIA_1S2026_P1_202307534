@@ -13,8 +13,8 @@
   font-family: 'Courier New', monospace;
   font-size: 0.95rem;
   line-height: 1.6;
-  background: #f8f9fa;
-  color: #2c3e50;
+  background: #f0f7f3;
+  color: #1b3a28;
   outline: none;
 }
 
@@ -24,7 +24,7 @@
 }
 
 .command-textarea:focus {
-  background: #fff;
+  background: #e8f4ed;
 }
 
 .command-input-footer {
@@ -32,10 +32,10 @@
   justify-content: flex-end;
   gap: 1rem;
   padding: 0.5rem 1.5rem;
-  background: #ecf0f1;
-  border-top: 1px solid #ddd;
+  background: #daeee4;
+  border-top: 1px solid #b8d9c6;
   font-size: 0.8rem;
-  color: #7f8c8d;
+  color: #2e6645;
 }
 
 .line-count,
