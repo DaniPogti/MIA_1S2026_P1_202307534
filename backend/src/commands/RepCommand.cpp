@@ -1,6 +1,8 @@
 #include "commands/RepCommand.h"
 #include "utils/Logger.h"
 #include "utils/MountManager.h"
+#include "utils/EXT2Helper.h"
+#include "utils/UserHelper.h"
 #include "structures/MBR.h"
 #include "structures/Partition.h"
 #include "structures/EBR.h"
@@ -225,9 +227,18 @@ void RepCommand::execute() {
         repBmInode(mp.path, mp.name, outputPath);
     } else if (name == "bm_block") {
         repBmBlock(mp.path, mp.name, outputPath);
+    } else if (name == "ls") {
+        std::string pfls = parameters.count("path_file_ls") ? parameters["path_file_ls"] : "/";
+        repLs(mp.path, mp.name, outputPath, pfls);
+    } else if (name == "file") {
+        std::string pfls = parameters.count("path_file_ls") ? parameters["path_file_ls"] : "";
+        if (pfls.empty()) {
+            Logger::error("REP FILE: se requiere el parámetro -path_file_ls");
+            return;
+        }
+        repFile(mp.path, mp.name, outputPath, pfls);
     } else {
-        Logger::warning("REP: reporte '" + name +
-                        "' aún no implementado. Disponibles: mbr, disk, sb, inode, block, bm_inode, bm_block");
+        Logger::warning("REP: reporte '" + name + "' aún no implementado.");
     }
 }
 
@@ -1029,6 +1040,209 @@ void RepCommand::repBmBlock(const std::string& diskPath,
          << " &nbsp;|&nbsp; <span style='color:#ef9a9a'>&#9632;</span> = usado"
          << " &nbsp; 0 = libre</p>\n";
 
+    html << htmlFooter();
+    writeReport(html.str(), outputPath);
+}
+
+// repLs listado de un directorio 
+void RepCommand::repLs(const std::string& diskPath, const std::string& partName,
+                       const std::string& outputPath, const std::string& pathFileLs) {
+    int partStart = EXT2Helper::findPartitionStart(diskPath, partName);
+    if (partStart < 0) {
+        Logger::error("REP LS: no se encontró la partición '" + partName + "'");
+        return;
+    }
+    SuperBlock sb;
+    if (!EXT2Helper::getSuperBlock(diskPath, partStart, sb)) {
+        Logger::error("REP LS: no se pudo leer el SuperBloque");
+        return;
+    }
+    int inodeIdx = EXT2Helper::findInodeByPath(diskPath, sb, pathFileLs);
+    if (inodeIdx < 0) {
+        Logger::error("REP LS: ruta no encontrada: " + pathFileLs);
+        return;
+    }
+    Inode dirInode;
+    if (!EXT2Helper::getInode(diskPath, sb, inodeIdx, dirInode)) {
+        Logger::error("REP LS: no se pudo leer el inodo");
+        return;
+    }
+    if (dirInode.i_type != '0') {
+        Logger::error("REP LS: la ruta no es un directorio: " + pathFileLs);
+        return;
+    }
+
+    std::map<int, std::string> uidNames, gidNames;
+    int usersInode = EXT2Helper::findInodeByPath(diskPath, sb, "/users/user.txt");
+    if (usersInode >= 0) {
+        std::string usersContent = EXT2Helper::readFile(diskPath, sb, usersInode);
+        auto entries = UserHelper::parse(usersContent);
+        for (auto& e : entries) {
+            if (!e.empty && e.uid != 0) {
+                if (e.type == 'U') uidNames[e.uid] = e.name;
+                else if (e.type == 'G') gidNames[e.uid] = e.name;
+            }
+        }
+    }
+
+    auto digitToRwx = [](char c) -> std::string {
+        int n = (c >= '0' && c <= '7') ? (c - '0') : 0;
+        std::string s;
+        s += (n & 4) ? 'r' : '-';
+        s += (n & 2) ? 'w' : '-';
+        s += (n & 1) ? 'x' : '-';
+        return s;
+    };
+    auto permToStr = [&](const char perm[3]) -> std::string {
+        return digitToRwx(perm[0]) + digitToRwx(perm[1]) + digitToRwx(perm[2]);
+    };
+
+    std::string css = R"(
+  .ls-title { background: #1565c0; color: #fff; text-align: center;
+              font-size: 15px; font-weight: bold; padding: 8px; margin-bottom: 6px; }
+  .ls-path  { font-size: 12px; color: #555; margin-bottom: 10px; }
+  .ls-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ls-table th { background: #1565c0; color: #fff; padding: 6px 8px;
+                 border: 1px solid #0d47a1; text-align: left; }
+  .ls-table td { padding: 5px 8px; border: 1px solid #bbdefb; }
+  .ls-table tr:nth-child(even) td { background: #e3f2fd; }
+  .ls-table tr:nth-child(odd)  td { background: #fff; }
+  .type-dir  { color: #1565c0; font-weight: bold; }
+  .type-file { color: #33691e; }
+)";
+    std::ostringstream html;
+    html << htmlBase("Reporte LS - " + pathFileLs, css);
+    html << "<div class='ls-title'>LISTADO DE DIRECTORIO</div>\n";
+    html << "<p class='ls-path'>Ruta: " << pathFileLs << "</p>\n";
+    html << "<table class='ls-table'>\n";
+    html << "<tr><th>Permisos</th><th>Owner</th><th>Grupo</th>"
+         << "<th>Size (bytes)</th><th>Fecha</th><th>Hora</th>"
+         << "<th>Tipo</th><th>Nombre</th></tr>\n";
+
+    std::ifstream disk(diskPath, std::ios::binary);
+    if (!disk.is_open()) {
+        Logger::error("REP LS: no se puede abrir el disco");
+        return;
+    }
+    for (int bi = 0; bi < 12; bi++) {
+        int blockIdx = dirInode.i_block[bi];
+        if (blockIdx < 0) continue;
+        long offset = (long)sb.s_block_start + (long)blockIdx * sb.s_block_s;
+        disk.seekg(offset, std::ios::beg);
+        FolderBlock fb;
+        disk.read(reinterpret_cast<char*>(&fb), sizeof(FolderBlock));
+        if (!disk) continue;
+
+        for (int ci = 0; ci < 4; ci++) {
+            if (fb.b_content[ci].b_inodo < 0) continue;
+            std::string ename(fb.b_content[ci].b_name,
+                              strnlen(fb.b_content[ci].b_name, 12));
+            if (ename == "." || ename == "..") continue;
+
+            Inode child;
+            if (!EXT2Helper::getInode(diskPath, sb, fb.b_content[ci].b_inodo, child))
+                continue;
+
+            std::string perms = permToStr(child.i_perm);
+
+            std::string owner = std::to_string(child.i_uid);
+            if (uidNames.count(child.i_uid)) owner = uidNames[child.i_uid];
+
+            std::string grp = std::to_string(child.i_gid);
+            if (gidNames.count(child.i_gid)) grp = gidNames[child.i_gid];
+
+            std::string fullTime = timeToString(child.i_mtime);
+            std::string fecha = fullTime.substr(0, 10);
+            std::string hora  = (fullTime.size() > 11) ? fullTime.substr(11) : "";
+
+            std::string typeStr   = (child.i_type == '1') ? "archivo" : "carpeta";
+            std::string typeClass = (child.i_type == '1') ? "type-file" : "type-dir";
+
+            html << "<tr>"
+                 << "<td>" << perms << "</td>"
+                 << "<td>" << owner << "</td>"
+                 << "<td>" << grp   << "</td>"
+                 << "<td>" << child.i_s << "</td>"
+                 << "<td>" << fecha << "</td>"
+                 << "<td>" << hora  << "</td>"
+                 << "<td class='" << typeClass << "'>" << typeStr << "</td>"
+                 << "<td><strong>" << ename << "</strong></td>"
+                 << "</tr>\n";
+        }
+    }
+    disk.close();
+
+    html << "</table>\n";
+    html << htmlFooter();
+    writeReport(html.str(), outputPath);
+}
+
+// repFile 
+void RepCommand::repFile(const std::string& diskPath, const std::string& partName,
+                         const std::string& outputPath, const std::string& pathFileLs) {
+    int partStart = EXT2Helper::findPartitionStart(diskPath, partName);
+    if (partStart < 0) {
+        Logger::error("REP FILE: no se encontró la partición '" + partName + "'");
+        return;
+    }
+    SuperBlock sb;
+    if (!EXT2Helper::getSuperBlock(diskPath, partStart, sb)) {
+        Logger::error("REP FILE: no se pudo leer el SuperBloque");
+        return;
+    }
+    int inodeIdx = EXT2Helper::findInodeByPath(diskPath, sb, pathFileLs);
+    if (inodeIdx < 0) {
+        Logger::error("REP FILE: ruta no encontrada: " + pathFileLs);
+        return;
+    }
+    Inode fileInode;
+    if (!EXT2Helper::getInode(diskPath, sb, inodeIdx, fileInode)) {
+        Logger::error("REP FILE: no se pudo leer el inodo");
+        return;
+    }
+    if (fileInode.i_type != '1') {
+        Logger::error("REP FILE: la ruta no es un archivo: " + pathFileLs);
+        return;
+    }
+
+    std::string content = EXT2Helper::readFile(diskPath, sb, inodeIdx);
+
+    // Nombre del archivo desde la ruta
+    std::string filename = pathFileLs;
+    size_t slashPos = pathFileLs.find_last_of('/');
+    if (slashPos != std::string::npos) filename = pathFileLs.substr(slashPos + 1);
+
+    std::string escaped;
+    escaped.reserve(content.size());
+    for (char c : content) {
+        if      (c == '<') escaped += "&lt;";
+        else if (c == '>') escaped += "&gt;";
+        else if (c == '&') escaped += "&amp;";
+        else                escaped += c;
+    }
+
+    std::string css = R"(
+  .file-title   { background: #33691e; color: #fff; text-align: center;
+                  font-size: 15px; font-weight: bold; padding: 8px; }
+  .file-name    { background: #f9fbe7; border-left: 4px solid #7cb342;
+                  padding: 8px 12px; font-size: 14px; font-weight: bold;
+                  color: #33691e; margin: 10px 0 4px; }
+  .file-content { background: #fff; border: 1px solid #c5e1a5;
+                  border-radius: 4px; padding: 14px;
+                  font-family: monospace; font-size: 13px;
+                  white-space: pre-wrap; word-break: break-all;
+                  min-height: 60px; margin-bottom: 8px; }
+  .file-meta    { font-size: 12px; color: #777; margin-top: 6px; }
+)";
+    std::ostringstream html;
+    html << htmlBase("Reporte FILE - " + filename, css);
+    html << "<div class='file-title'>CONTENIDO DE ARCHIVO</div>\n";
+    html << "<div class='file-name'>&#128196; " << filename << "</div>\n";
+    html << "<div class='file-content'>" << escaped << "</div>\n";
+    html << "<p class='file-meta'>Ruta: " << pathFileLs
+         << " &nbsp;|&nbsp; Tama&ntilde;o: " << fileInode.i_s << " bytes"
+         << " &nbsp;|&nbsp; Modificado: " << timeToString(fileInode.i_mtime)
+         << " &nbsp;|&nbsp; Creado: " << timeToString(fileInode.i_ctime) << "</p>\n";
     html << htmlFooter();
     writeReport(html.str(), outputPath);
 }

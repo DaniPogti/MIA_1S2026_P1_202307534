@@ -42,6 +42,14 @@ private:
     void repBmBlock(const std::string& diskPath, const std::string& partName,
                     const std::string& outputPath);
 
+    // Listado de directorio
+    void repLs(const std::string& diskPath, const std::string& partName,
+               const std::string& outputPath, const std::string& pathFileLs);
+
+    // Contenido de archivo
+    void repFile(const std::string& diskPath, const std::string& partName,
+                 const std::string& outputPath, const std::string& pathFileLs);
+
     // Escribe el HTML 
     bool writeReport(const std::string& htmlContent, const std::string& outputPath);
 
