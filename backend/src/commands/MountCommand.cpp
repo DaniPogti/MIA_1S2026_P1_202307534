@@ -2,6 +2,7 @@
 #include "utils/Logger.h"
 #include "utils/MountManager.h"
 #include "structures/MBR.h"
+#include "structures/EBR.h"
 #include <fstream>
 #include <cstring>
 #include <sys/stat.h>
@@ -39,30 +40,39 @@ void MountCommand::execute() {
         return;
     }
 
-    // Buscar la partición 
+    // Buscar la particion primero en entradas del MBR (primarias/extendida)
     int partIndex = -1;
     for (int i = 0; i < 4; i++) {
-        if (mbr.mbr_partitions[i].part_status == '1' &&
+        if (mbr.mbr_partitions[i].part_s > 0 &&
             std::string(mbr.mbr_partitions[i].part_name) == name) {
             partIndex = i;
             break;
         }
     }
 
+    bool isLogicalPartition = false;
+    EBR logicalEbr;
+    std::streampos logicalEbrPos = -1;
+
+    // Si no aparece en primarias, buscar como logica en la extendida.
     if (partIndex == -1) {
+        isLogicalPartition = findLogicalPartitionByName(diskFile, mbr, name, logicalEbr, logicalEbrPos);
+    }
+
+    if (partIndex == -1 && !isLogicalPartition) {
         Logger::error("No se encontró la partición '" + name + "' en el disco: " + path);
         diskFile.close();
         return;
     }
 
-    Partition& part = mbr.mbr_partitions[partIndex];
-
-    //solo particiones primarias 
-    if (part.part_type != 'P') {
-        Logger::error("Solo se pueden montar particiones primarias. '"
-                      + name + "' es de tipo '" + std::string(1, part.part_type) + "'");
-        diskFile.close();
-        return;
+    Partition* part = nullptr;
+    if (!isLogicalPartition) {
+        part = &mbr.mbr_partitions[partIndex];
+        if (part->part_type == 'E') {
+            Logger::error("No se puede montar la partición extendida. Solo primarias y logicas.");
+            diskFile.close();
+            return;
+        }
     }
 
     //Verificar que no esté ya montada 
@@ -77,14 +87,22 @@ void MountCommand::execute() {
 
     //Actualizar la partición en disco 
     int correlative = std::stoi(id.substr(2, id.size() - 3)); // extrae el número del medio
-    part.part_correlative = correlative;
-    std::memset(part.part_id, 0, sizeof(part.part_id));
-    std::strncpy(part.part_id, id.c_str(), sizeof(part.part_id) - 1);
+    if (isLogicalPartition) {
+        logicalEbr.part_mount = '1';
+        diskFile.seekp(logicalEbrPos, std::ios::beg);
+        diskFile.write(reinterpret_cast<char*>(&logicalEbr), sizeof(EBR));
+    } else {
+        part->part_status = '1';
+        part->part_correlative = correlative;
+        std::memset(part->part_id, 0, sizeof(part->part_id));
+        std::strncpy(part->part_id, id.c_str(), sizeof(part->part_id) - 1);
 
-    diskFile.seekp(0, std::ios::beg);
-    diskFile.write(reinterpret_cast<char*>(&mbr), sizeof(MBR));
+        diskFile.seekp(0, std::ios::beg);
+        diskFile.write(reinterpret_cast<char*>(&mbr), sizeof(MBR));
+    }
+
     if (!diskFile) {
-        Logger::error("Error al escribir el MBR actualizado en disco");
+        Logger::error("Error al escribir la informacion de montaje en disco");
         diskFile.close();
         return;
     }
@@ -115,4 +133,48 @@ bool MountCommand::validateParameters() {
         return false;
     }
     return true;
+}
+
+bool MountCommand::findLogicalPartitionByName(std::fstream& diskFile, const MBR& mbr,
+                                              const std::string& name, EBR& outEbr,
+                                              std::streampos& outEbrPos) {
+    for (int i = 0; i < 4; i++) {
+        const Partition& partition = mbr.mbr_partitions[i];
+        if (partition.part_s <= 0 || partition.part_type != 'E') {
+            continue;
+        }
+
+        const int extStart = partition.part_start;
+        const int extEnd = partition.part_start + partition.part_s;
+        int currentEbrPos = extStart;
+
+        while (currentEbrPos >= extStart && currentEbrPos < extEnd) {
+            EBR currentEbr;
+            diskFile.seekg(currentEbrPos, std::ios::beg);
+            diskFile.read(reinterpret_cast<char*>(&currentEbr), sizeof(EBR));
+
+            if (!diskFile) {
+                diskFile.clear();
+                return false;
+            }
+
+            if (currentEbr.part_s > 0 && std::string(currentEbr.part_name) == name) {
+                outEbr = currentEbr;
+                outEbrPos = static_cast<std::streampos>(currentEbrPos);
+                return true;
+            }
+
+            if (currentEbr.part_next == -1) {
+                break;
+            }
+
+            if (currentEbr.part_next <= currentEbrPos || currentEbr.part_next >= extEnd) {
+                break;
+            }
+
+            currentEbrPos = currentEbr.part_next;
+        }
+    }
+
+    return false;
 }

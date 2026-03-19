@@ -33,8 +33,6 @@ void showWelcomeBanner() {
     std::cout << "                Carnet: 202307534                 \n";
     std::cout << "==================================================\n";
     std::cout << "\n";
-    std::cout << "Escribe 'help' para ver los comandos disponibles\n";
-    std::cout << "Escribe 'exit' o 'quit' para salir\n";
     std::cout << "\n";
 }
 

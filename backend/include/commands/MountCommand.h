@@ -2,7 +2,10 @@
 #define MOUNTCOMMAND_H
 
 #include "Command.h"
+#include "structures/MBR.h"
+#include "structures/EBR.h"
 #include <string>
+#include <fstream>
 
 /**
  * @brief Comando MOUNT
@@ -14,6 +17,9 @@ public:
 
 private:
     bool validateParameters();
+    bool findLogicalPartitionByName(std::fstream& diskFile, const MBR& mbr,
+                                    const std::string& name, EBR& outEbr,
+                                    std::streampos& outEbrPos);
 };
 
 #endif // MOUNTCOMMAND_H
