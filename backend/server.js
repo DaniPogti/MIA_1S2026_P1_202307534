@@ -95,10 +95,10 @@ app.get('/api/health', (req, res) => {
 
 const END_MARKER = '===EXTREAMFS_END===';
 
-let persistentProc  = null;   // proceso extreamfs activo
-let stdoutBuf       = '';     // acumulador de stdout
-let activeReq       = null;   // request procesando actualmente
-let requestQueue    = [];     // cola de requests pendientes
+let persistentProc = null;   // proceso extreamfs activo
+let stdoutBuf = '';     // acumulador de stdout
+let activeReq = null;   // request procesando actualmente
+let requestQueue = [];     // cola de requests pendientes
 
 function startPersistentProcess() {
   console.log('[extreamfs] Iniciando proceso persistente...');
@@ -126,7 +126,7 @@ function startPersistentProcess() {
     setTimeout(startPersistentProcess, 500);
   });
 
-  
+
   dispatchNext();
 }
 

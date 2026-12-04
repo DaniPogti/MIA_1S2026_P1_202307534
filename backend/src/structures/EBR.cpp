@@ -1,10 +1,6 @@
 #include "structures/EBR.h"
 #include <cstring>
 
-/**
- * @brief Constructor por defecto del EBR
- * Inicializa el EBR como vacío/no usado
- */
 EBR::EBR() {
     part_mount = '0';       // No montada
     part_fit = 'W';         // Worst Fit por defecto

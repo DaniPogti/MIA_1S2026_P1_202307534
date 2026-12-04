@@ -1,10 +1,6 @@
 #include "structures/Inode.h"
 #include <cstring>
 
-/**
- * @brief Constructor por defecto del Inode
- * Inicializa el inodo vacío
- */
 Inode::Inode() {
     i_uid = 0;
     i_gid = 0;

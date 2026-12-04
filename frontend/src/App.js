@@ -86,7 +86,7 @@ function App() {
       }
 
       if (response.error) {
-        addOutput(`✗ ${response.error}`, 'error');
+        addOutput(`${response.error}`, 'error');
       }
 
       addOutput('Ejecución completada', 'success');
